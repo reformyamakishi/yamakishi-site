@@ -474,6 +474,8 @@ function ymkrf_voice_metabox( $post ) {
 	              'id'    => (int) $st->ID,
 	              'name'  => (string) get_the_title( $st ),
 	              'shop'  => (string) get_post_meta( $st->ID, '_ymkrf_staff_shop', true ),
+	              /* 兼任の店舗もふくめた所属店舗ぜんぶ（2026/12/03 ユーザー「金沢田上店のスタッフを登録したのに、お客様の声で選択できない」） */
+	              'shops' => function_exists( 'ymkrf_staff_get_shops' ) ? ymkrf_staff_get_shops( $st->ID ) : array(),
 	              'sname' => function_exists( 'ymkrf_staff_shop_name' ) ? (string) ymkrf_staff_shop_name( $st->ID ) : '',
 	              'role'  => (string) get_post_meta( $st->ID, '_ymkrf_staff_role', true ),
 	            );
@@ -632,8 +634,10 @@ add_action( 'save_post_ymkrf_voice', function ( $post_id ) {
 	foreach ( array( '_ymkrf_trouble', '_ymkrf_after', '_ymkrf_comment' ) as $k ) {
 		update_post_meta( $post_id, $k, isset( $_POST[ $k ] ) ? sanitize_textarea_field( $_POST[ $k ] ) : '' );
 	}
+	/* ①「その他」の横の欄も保存します（2026/12/03 ユーザー「その他のところに洗濯機カラン交換といれて保存しても、保存されない」
+	   → 保存する一覧に入っていなかったのが原因） */
 	foreach ( array( '_ymkrf_case_no', '_ymkrf_customer', '_ymkrf_read_info',
-	                 '_ymkrf_city', '_ymkrf_initial', '_ymkrf_shop', '_ymkrf_illust' ) as $k ) {
+	                 '_ymkrf_city', '_ymkrf_initial', '_ymkrf_shop', '_ymkrf_illust', '_ymkrf_parts_other' ) as $k ) {
 		update_post_meta( $post_id, $k, isset( $_POST[ $k ] ) ? sanitize_text_field( $_POST[ $k ] ) : '' );
 	}
 
@@ -1303,6 +1307,8 @@ add_action( 'admin_footer', function () {
 		if (!$pick.length || !window.ymkrfVStaffList) return;
 
 		var LIST  = window.ymkrfVStaffList;
+		/* メインの店舗でも、兼任の店舗でも「その店舗の人」とみなします（2026/12/03） */
+		function inShop(p, sh) { return p.shop === sh || (p.shops && p.shops.indexOf(sh) >= 0); }
 		var ORDER = window.ymkrfVStaffOrder || [];
 		var $val  = $('#ymkrf-vstaff-val'), $btn = $('#ymkrf-vstaff-btn'), $menu = $('#ymkrf-vstaff-menu');
 		var $shopSel = $('#ymkrf-vshop-sel');
@@ -1345,7 +1351,7 @@ add_action( 'admin_footer', function () {
 			var sh = $shopSel.length ? $shopSel.val() : '';
 			$menu.empty();
 			var $scroll = $('<div class="ymkrf-pick__scroll">');
-			var mem = sh ? LIST.filter(function (p) { return p.shop === sh; }) : LIST;
+			var mem = sh ? LIST.filter(function (p) { return inShop(p, sh); }) : LIST;
 			mem.forEach(function (p) { $scroll.append(row(p)); });
 			if (sh && !mem.length) {
 				$scroll.append($('<p class="ymkrf-pick__empty">').text('この店舗のスタッフはまだ登録されていません。'));
@@ -1377,7 +1383,7 @@ add_action( 'admin_footer', function () {
 		/* 店舗を変えたら、えらんでいた人がその店舗にいなければ外します */
 		$shopSel.on('change', function () {
 			var p = byId($val.val()), sh = $shopSel.val();
-			if (p && sh && p.shop !== sh) { $val.val(0); drawBtn(); }
+			if (p && sh && !inShop(p, sh)) { $val.val(0); drawBtn(); }
 			if (!$menu.prop('hidden')) build();
 		});
 		$(document).on('click', function (e) {
@@ -2015,17 +2021,26 @@ add_action( 'save_post_ymkrf_voice', function ( $post_id ) {
  *   例）キッチン・その他 → キッチンリフォームのお客様の声
  * 「その他」は検索されない言葉なので、題名には使いません。
  */
-function ymkrf_voice_title_from_parts( $post_id ) {
+function ymkrf_voice_title_from_parts( $post_id, $use_other = true ) {
 	$ps = ymkrf_voice_meta_array( $post_id, '_ymkrf_parts' );
-	$ps = array_values( array_filter( $ps, function ( $p ) { return $p !== 'その他'; } ) );
+
+	/* 「その他」に中身の言葉（例：洗濯機カラン交換）が入っていれば、それを題名に使います
+	   （2026/12/03 ユーザー「タイトルも変更にならない」）。空なら、これまでどおり外します。 */
+	$other = $use_other ? trim( (string) get_post_meta( $post_id, '_ymkrf_parts_other', true ) ) : '';
+	$out = array();
+	foreach ( $ps as $p ) {
+		if ( $p === 'その他' ) { if ( $other !== '' ) $out[] = $other; continue; }
+		$out[] = $p;
+	}
+	$ps = array_values( array_unique( $out ) );
 	if ( ! $ps ) return 'リフォームのお客様の声';
 
 	$name = implode( '・', array_slice( $ps, 0, 2 ) );
 
-	/* 「修理・小工事」「改装・内装」は、それだけで意味が通るので
+	/* 「修理・小工事」「改装・内装」と、その他に書いた言葉は、それだけで意味が通るので
 	   うしろに「リフォーム」を足しません */
 	$asis = array( '修理・小工事', '改装・内装' );
-	if ( in_array( $ps[0], $asis, true ) ) return $name . 'のお客様の声';
+	if ( in_array( $ps[0], $asis, true ) || ( $other !== '' && $ps[0] === $other ) ) return $name . 'のお客様の声';
 
 	return $name . 'リフォームのお客様の声';
 }
@@ -2055,7 +2070,21 @@ add_action( 'save_post_ymkrf_voice', function ( $post_id ) {
 	$now = (string) $p->post_title;
 
 	$body = ymkrf_voice_title_body( $now );
-	if ( $body === '' ) $body = ymkrf_voice_title_from_parts( $post_id );
+	$auto = ymkrf_voice_title_from_parts( $post_id );
+
+	/* 題名がまだ自動で付けたままなら、工事箇所（その他の言葉もふくむ）に合わせて付け直します。
+	   手で書きかえた題名は、そのまま残します（2026/12/03）。
+	   「自動のまま」かどうかは、前に自動で付けた言葉（_ymkrf_title_auto）と同じかで見ます。
+	   まだ控えがないものは、「…のお客様の声」で終わっていれば自動とみなします。 */
+	$prev = (string) get_post_meta( $post_id, '_ymkrf_title_auto', true );
+	$is_auto = ( $body === '' )
+		|| ( $prev !== '' && $body === $prev )
+		|| ( $prev === '' && preg_match( '/のお客様の声$/u', $body ) )
+		|| $body === ymkrf_voice_title_from_parts( $post_id, false );
+	if ( $is_auto ) {
+		$body = $auto;
+		update_post_meta( $post_id, '_ymkrf_title_auto', $auto );
+	}
 
 	$city = trim( (string) get_post_meta( $post_id, '_ymkrf_city', true ) );
 	$want = ( $city !== '' ? $city . '｜' : '' ) . $body;
@@ -2827,7 +2856,27 @@ add_action( 'wp_ajax_ymkrf_voice_ocr', function () {
 
 	if ( $code !== 200 ) {
 		$msg = isset( $body['error']['message'] ) ? $body['error']['message'] : ( 'エラー ' . $code );
-		wp_send_json_error( 'Googleからの返事：' . $msg );
+		/* 原因（reason）も出して、何を直せばよいか日本語で添えます（2026/12/03 文字起こしが止まった件） */
+		$why = array();
+		foreach ( (array) ( isset( $body['error']['details'] ) ? $body['error']['details'] : array() ) as $d ) {
+			if ( ! empty( $d['reason'] ) ) $why[] = (string) $d['reason'];
+		}
+		if ( ! empty( $body['error']['status'] ) ) $why[] = (string) $body['error']['status'];
+		$why  = array_values( array_unique( $why ) );
+		$hint = '';
+		$all  = implode( ' ', $why ) . ' ' . $msg;
+		if ( strpos( $all, 'BILLING' ) !== false || stripos( $msg, 'billing' ) !== false ) {
+			$hint = 'Google Cloud の「お支払い（請求先アカウント）」が無効になっています。Google Cloud の画面で、このプロジェクトに請求先アカウントがつながっているか確かめてください。';
+		} elseif ( strpos( $all, 'SERVICE_DISABLED' ) !== false ) {
+			$hint = 'Google Cloud で Cloud Vision API が「無効」になっています。「APIとサービス」→「ライブラリ」→ Cloud Vision API で「有効にする」を押してください。';
+		} elseif ( strpos( $all, 'API_KEY_SERVICE_BLOCKED' ) !== false || strpos( $all, 'API_KEY_HTTP_REFERRER_BLOCKED' ) !== false || strpos( $all, 'API_KEY_IP_ADDRESS_BLOCKED' ) !== false ) {
+			$hint = 'APIキーの制限で、Cloud Vision API が許可されていません。「APIとサービス」→「認証情報」→ このキー →「APIの制限」で Cloud Vision API にチェックがあるか確かめてください。';
+		} elseif ( strpos( $all, 'API_KEY_INVALID' ) !== false || stripos( $msg, 'API key not valid' ) !== false ) {
+			$hint = 'APIキーが無効です（消された・作りなおした など）。新しいキーを「文字起こしの設定」に入れてください。';
+		} elseif ( strpos( $all, 'PERMISSION_DENIED' ) !== false ) {
+			$hint = 'Google Cloud 側で使えない状態です。①Cloud Vision API が有効か ②請求先アカウントがつながっているか ③APIキーの制限 を確かめてください。';
+		}
+		wp_send_json_error( 'Googleからの返事：' . $msg . ( $why ? '（' . implode( ' / ', $why ) . '）' : '' ) . ( $hint !== '' ? ' ' . $hint : '' ) );
 	}
 
 	$out = array();

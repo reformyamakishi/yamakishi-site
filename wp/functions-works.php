@@ -2358,6 +2358,8 @@ function ymkrf_works_metabox( $post ) {
 	              'id'     => (int) $st->ID,
 	              'name'   => (string) get_the_title( $st ),
 	              'shop'   => (string) get_post_meta( $st->ID, '_ymkrf_staff_shop', true ),
+	              /* 兼任の店舗もふくめた所属店舗ぜんぶ（2026/12/03 金沢田上店の兼任スタッフが出なかった件） */
+	              'shops'  => function_exists( 'ymkrf_staff_get_shops' ) ? ymkrf_staff_get_shops( $st->ID ) : array(),
 	              'sname'  => (string) ymkrf_staff_shop_name( $st->ID ),
 	              'role'   => (string) get_post_meta( $st->ID, '_ymkrf_staff_role', true ),
 	              'isshop' => 0,
@@ -2953,6 +2955,8 @@ add_action( 'admin_footer', function () {
 		if ($pick.length && window.ymkrfStaffList) {
 
 			var LIST  = window.ymkrfStaffList;
+			/* メインの店舗でも、兼任の店舗でも「その店舗の人」とみなします（2026/12/03） */
+			function inShop(p, sh) { return p.shop === sh || (!p.isshop && p.shops && p.shops.indexOf(sh) >= 0); }
 			var ORDER = window.ymkrfStaffOrder || [];
 			var $val  = $('#ymkrf-staff-val'), $btn = $('#ymkrf-staff-btn'), $menu = $('#ymkrf-staff-menu');
 			var $shopSel = $('#ymkrf-shop-sel');
@@ -3012,7 +3016,7 @@ add_action( 'admin_footer', function () {
 				var $scroll = $('<div class="ymkrf-pick__scroll">');
 
 				var all = LIST.filter(function (p) { return !p.isshop; });
-				var mem = sh ? all.filter(function (p) { return p.shop === sh; }) : all;
+				var mem = sh ? all.filter(function (p) { return inShop(p, sh); }) : all;
 				mem.forEach(function (p) { $scroll.append(row(p)); });
 
 				/* いちばん下に「お店が担当」。担当された方が退職されたときに使います。
@@ -3056,7 +3060,7 @@ add_action( 'admin_footer', function () {
 			/* 店舗を変えたら、選んでいた人（またはお店）がその店舗でなければ外します */
 			$shopSel.on('change', function () {
 				var p = byId($val.val()), sh = $shopSel.val();
-				if (p && sh && p.shop !== sh) { $val.val(''); drawBtn(); }
+				if (p && sh && !inShop(p, sh)) { $val.val(''); drawBtn(); }
 				if (!$menu.prop('hidden')) build();
 			});
 

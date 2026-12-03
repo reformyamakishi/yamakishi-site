@@ -147,6 +147,56 @@ if ( function_exists( 'ymkrf_crumb_ld' ) ) {
     </div>
     <?php endif; ?>
 
+    <?php /* 2026/12/03 ユーザー「キッチンリフォームのご回答から がある場合は、お客様にうかがいましたの真下にもってきて」
+             → 会話のすぐ下（アンケート画像より上）に置きます。
+
+             手書きの感想がないときは、チェック内容から作った紹介文を出します。
+             ページごとに言い回しを変えて、似たページにならないようにしています。
+
+             2026/10/12 ユーザー「アンケート画像の下に、コメントがあるものとないものがある」
+             → 担当者のコメントとまちがえられたので、見出しをつけました。
+               見出しには工事箇所の名前を入れて、ページごとにちがう見出しにします
+               （検索で「エコキュート　お客様の声」のように探されたときの手がかり）。 */ ?>
+    <?php if ( ! $comment ) : $sum = ymkrf_voice_summary( $id ); if ( $sum ) : ?>
+      <h2 class="p-voice__h2"><?php
+        echo esc_html( $parts ? $parts[0] . 'リフォームのご回答から' : 'アンケートのご回答から' );
+      ?></h2>
+      <p class="p-voice__summary"><?php echo esc_html( $sum ); ?></p>
+      <p class="p-voice__summarynote">※ いただいたアンケートのチェック内容をもとに、ヤマキシがまとめています。</p>
+    <?php endif; endif; ?>
+
+    <?php
+    /* この工事を担当したスタッフ（顔写真・お店・名前・ひとこと・本人のページへのリンク）
+       （2026/12/03 ユーザー「2610-0582で、テストで担当者の顔出してみて」）
+       施工事例の「この工事を担当しました」と同じ札（ymkrf_staff_card）です。
+       担当者を出すページでは、アンケート画像を「お客様にうかがいました」のすぐ下に、
+       担当者の札をもとのアンケート画像の場所に置きます（ユーザー「工事担当者の内容とアンケート画像の位置を交換してみて」）。
+       2026/12/03 はじめは 2610-0582 だけでテスト → ユーザー「すべてこの並びにして」で全部のページに（$ymkrf_staff_all = true）。
+         アンケート画像はどのページも「お客様にうかがいました」のすぐ下。担当スタッフを選んでいないページは、担当者の札だけ出ません。 */
+    $ymkrf_staff_all  = true;   /* 2026/12/03 ユーザー「すべてこの並びにして」→ 全部のページに */
+    $ymkrf_staff_test = array( '2610-0582' );
+    $ymkrf_case1      = function_exists( 'ymkrf_case_no_list' ) ? (string) current( (array) ymkrf_case_no_list( $case ) ) : $case;
+    $ymkrf_vcard      = '';
+    if ( $ymkrf_staff_all || in_array( $ymkrf_case1, $ymkrf_staff_test, true ) || in_array( $case, $ymkrf_staff_test, true ) ) {
+      $ymkrf_vstaff = (int) get_post_meta( $id, '_ymkrf_staff', true );
+      $ymkrf_vcard  = ( $ymkrf_vstaff && function_exists( 'ymkrf_staff_card' ) ) ? ymkrf_staff_card( $ymkrf_vstaff ) : '';
+    }
+    $ymkrf_staff_on = ( $ymkrf_vcard !== '' );
+
+    /* アンケートの実物（見出しつき） */
+    $ymkrf_fig_out = function () use ( $id ) {
+      $fig = ymkrf_voice_survey_figure( $id );
+      if ( ! $fig ) return;
+      /* 以前のアンケートは、用紙の様式も質問の並びも今と違います。
+         見出しを分けて、「不揃い」ではなく「時期のちがい」と
+         伝わるようにしています。（2026/09/07 ユーザー指摘） */
+      $old_sheet = ( get_post_meta( $id, '_ymkrf_old_voice', true ) === '1' );
+      echo '<h2 class="p-voice__h2">' . esc_html( $old_sheet ? 'いただいたアンケート（以前の様式）' : 'いただいたアンケートの実物' ) . '</h2>';
+      echo $fig; // phpcs:ignore
+    };
+    $ymkrf_fig_out();   /* アンケート画像は、いつも「お客様にうかがいました」のすぐ下 */
+    ?>
+
     <?php /* 旧型（A4たて）には評価欄がないので、この表はまるごと出しません（2026/10/12） */ ?>
     <?php if ( ! $ymkrf_old ) : ?>
     <h2 class="p-voice__h2">いただいた評価</h2>
@@ -175,33 +225,14 @@ if ( function_exists( 'ymkrf_crumb_ld' ) ) {
       <p class="p-voice__tags"><?php foreach ( $reasons as $t ) : ?><span class="p-voice__tag p-voice__tag--r"><?php echo esc_html( $t ); ?></span><?php endforeach; ?></p>
     <?php endif; ?>
 
-    <?php $fig = ymkrf_voice_survey_figure( $id ); if ( $fig ) : ?>
-      <?php
-      /* 以前のアンケートは、用紙の様式も質問の並びも今と違います。
-         見出しを分けて、「不揃い」ではなく「時期のちがい」と
-         伝わるようにしています。（2026/09/07 ユーザー指摘） */
-      $old_sheet = ( get_post_meta( $id, '_ymkrf_old_voice', true ) === '1' );
-      ?>
-      <h2 class="p-voice__h2"><?php
-        echo $old_sheet ? 'いただいたアンケート（以前の様式）' : 'いただいたアンケートの実物';
-      ?></h2>
-      <?php echo $fig; ?>
+    <?php if ( $ymkrf_staff_on ) : ?>
+      <div class="p-voice__staff">
+        <h2 class="p-voice__h2">この工事を担当しました</h2>
+        <?php echo $ymkrf_vcard; // phpcs:ignore ?>
+      </div>
     <?php endif; ?>
 
-    <?php /* 手書きの感想がないときは、チェック内容から作った紹介文を出します。
-             ページごとに言い回しを変えて、似たページにならないようにしています。
 
-             2026/10/12 ユーザー「アンケート画像の下に、コメントがあるものとないものがある」
-             → 担当者のコメントとまちがえられたので、見出しをつけました。
-               見出しには工事箇所の名前を入れて、ページごとにちがう見出しにします
-               （検索で「エコキュート　お客様の声」のように探されたときの手がかり）。 */ ?>
-    <?php if ( ! $comment ) : $sum = ymkrf_voice_summary( $id ); if ( $sum ) : ?>
-      <h2 class="p-voice__h2"><?php
-        echo esc_html( $parts ? $parts[0] . 'リフォームのご回答から' : 'アンケートのご回答から' );
-      ?></h2>
-      <p class="p-voice__summary"><?php echo esc_html( $sum ); ?></p>
-      <p class="p-voice__summarynote">※ いただいたアンケートのチェック内容をもとに、ヤマキシがまとめています。</p>
-    <?php endif; endif; ?>
 
     <?php if ( $works ) : ?>
       <h2 class="p-voice__h2">この工事の施工事例</h2>
