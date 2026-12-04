@@ -383,8 +383,12 @@ function ymkrf_voice_metabox( $post ) {
 
 	  <table class="form-table ymkrf-voice__table">
 	    <tr>
-	      <th>① 工事した箇所</th>
+	      <th>① 工事した箇所 <span style="color:#d63638;font-size:12px">※必須</span></th>
 	      <td class="ymkrf-voice__checks" id="ymkrf-parts">
+	        <?php /* ①は必須（2026/12/04 ユーザー「工事した箇所にチェックがない場合、登録の際必須でこちらで手動で入れる仕組みにして」）
+	                 「公開」「更新」を押したとき、1つも✓が無ければ止めて、ここに知らせを出します。
+	                 下書き保存は止めません。 */ ?>
+	        <p class="ymkrf-voice__partsneed" id="ymkrf-partsneed">① 工事した箇所に、1つ以上✓を入れてください。（アンケートに✓が無いときも、工事の内容から選んでください）</p>
 	        <?php /* アンケートと同じ並び（2026/12/04）。4つずつ横に並べます。
 	                 「その他」のすぐ横に、中身を書く欄をいつも出します（2026/09/22・12/04 ユーザー指示）。
 	                 欄に書きこむと、「その他」に自動で✓が入ります。
@@ -414,6 +418,22 @@ function ymkrf_voice_metabox( $post ) {
 	        <?php endif; ?>
 	        <script>
 	        jQuery(function($){
+	          /* ①が空のまま「公開」「更新」を押したら止めます（確認の窓は出さず、ここに知らせを出す） */
+	          var ymkrfPartsBtn = '';
+	          $('#post').on('click', 'input[type=submit], button[type=submit]', function(){ ymkrfPartsBtn = this.id || this.name || ''; });
+	          $('#post').on('submit', function(e){
+	            if ( ymkrfPartsBtn === 'save-post' || ymkrfPartsBtn === 'save' ) return; /* 下書き保存はOK */
+	            if ( $('#ymkrf-parts input[type=checkbox]:checked').length ) return;
+	            e.preventDefault(); e.stopImmediatePropagation();
+	            $('#ymkrf-partsneed').addClass('is-on');
+	            $('#ymkrf-parts').addClass('is-need');
+	            $('#publish').removeClass('button-primary-disabled disabled'); $('#publishing-action .spinner').removeClass('is-active');
+	            $('html,body').animate({ scrollTop: $('#ymkrf-parts').closest('tr').offset().top - 80 }, 200);
+	            return false;
+	          });
+	          $('#ymkrf-parts').on('change', 'input[type=checkbox]', function(){
+	            if ( $('#ymkrf-parts input[type=checkbox]:checked').length ) { $('#ymkrf-partsneed').removeClass('is-on'); $('#ymkrf-parts').removeClass('is-need'); }
+	          });
 	          /* 横の欄に書きこんだら、その項目（その他・ご紹介）に✓を入れます */
 	          $(document).on('input', '#ymkrf-parts .ymkrf-voice__othertxt, #ymkrf-reasons .ymkrf-voice__othertxt', function(){
 	            if ( $.trim( this.value ) !== '' ) {
@@ -518,8 +538,7 @@ function ymkrf_voice_metabox( $post ) {
 	          <p><button type="button" class="button" id="ymkrf-summary-fill" data-auto="<?php echo esc_attr( $ymkrf_sum_auto ); ?>"
 	                     <?php disabled( $ymkrf_sum_auto === '' ); ?>>自動の文を入れて直す</button></p>
 	          <p class="description">空のままなら、チェック内容から自動で作った文（うすい字）がページに出ます。<br>
-	            直したいときは「自動の文を入れて直す」を押してから書きかえて、保存してください。もとに戻すときは、欄を空にして保存します。<br>
-	            ※「スタッフへのメッセージ」が入っているページには、まとめの文は出ません。</p>
+	            直したいときは「自動の文を入れて直す」を押してから書きかえて、保存してください。もとに戻すときは、欄を空にして保存します。</p>
 	          <script>
 	          jQuery(function($){
 	            $('#ymkrf-summary-fill').on('click', function(){
@@ -703,6 +722,11 @@ add_action( 'admin_enqueue_scripts', function ( $hook ) {
 	    justify-content:center;background:rgba(0,0,0,.8);cursor:zoom-out;padding:20px}
 	  .ymkrf-voice__zoom img{max-width:96vw;max-height:92vh;background:#fff;box-shadow:0 10px 40px rgba(0,0,0,.5)}
 	  .ymkrf-voice__checks label{display:inline-block;min-width:190px;margin:0 10px 8px 0}
+	  /* ①が空のときの知らせ（2026/12/04） */
+	  .ymkrf-voice__partsneed{display:none;margin:0 0 10px;padding:9px 12px;border-radius:6px;
+	    background:#fcf0f1;border:1px solid #d63638;color:#8a1f1f;font-size:13px;font-weight:700;line-height:1.7}
+	  .ymkrf-voice__partsneed.is-on{display:block}
+	  #ymkrf-parts.is-need .ymkrf-voice__grid{outline:2px solid #d63638;outline-offset:6px;border-radius:4px}
 	  /* アンケートと同じ並び（2026/12/04） */
 	  .ymkrf-voice__grid{display:grid;gap:4px 12px;max-width:900px}
 	  .ymkrf-voice__grid--4{grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -733,6 +757,27 @@ add_action( 'admin_enqueue_scripts', function ( $hook ) {
 	  .ymkrf-voice__illnone{display:flex;width:76px;height:76px;align-items:center;justify-content:center;
 	    font-size:12px;color:#666;line-height:1.4}
 	' );
+} );
+
+/* ①工事した箇所が空のまま「公開」されたら、下書きにもどします（画面のチェックをすり抜けたときの念のため）
+   登録画面から保存したときだけ（取り込みなどには関係しません）。2026/12/04 ユーザー指示 */
+add_filter( 'wp_insert_post_data', function ( $data, $postarr ) {
+	if ( ( $data['post_type'] ?? '' ) !== 'ymkrf_voice' ) return $data;
+	if ( ! in_array( $data['post_status'] ?? '', array( 'publish', 'future' ), true ) ) return $data;
+	if ( ! isset( $_POST['ymkrf_voice_nonce'] ) || ! wp_verify_nonce( $_POST['ymkrf_voice_nonce'], 'ymkrf_voice_save' ) ) return $data;
+	if ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) return $data;
+	$parts = isset( $_POST['_ymkrf_parts'] ) ? array_filter( (array) $_POST['_ymkrf_parts'] ) : array();
+	if ( $parts ) return $data;
+	$data['post_status'] = 'draft';
+	$GLOBALS['ymkrf_voice_need_parts'] = true;
+	return $data;
+}, 10, 2 );
+add_filter( 'redirect_post_location', function ( $loc ) {
+	return ! empty( $GLOBALS['ymkrf_voice_need_parts'] ) ? add_query_arg( 'ymkrf_need_parts', 1, remove_query_arg( 'message', $loc ) ) : $loc;
+} );
+add_action( 'admin_notices', function () {
+	if ( empty( $_GET['ymkrf_need_parts'] ) ) return;
+	echo '<div class="notice notice-error"><p><b>① 工事した箇所に✓が無かったので、公開せずに下書きで保存しました。</b>✓を入れてから「公開」してください。</p></div>';
 } );
 
 /* 保存 */

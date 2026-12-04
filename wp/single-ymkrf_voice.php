@@ -218,7 +218,9 @@ if ( function_exists( 'ymkrf_crumb_ld' ) ) {
              → 見出しはなし。「いただいた評価」の表のすぐ下に置きます。
              ページごとに言い回しを変えて、似たページにならないようにしています。
              下の小さな注意書き（ヤマキシがまとめています）は、担当者のコメントとまちがえられないように残します（2026/10/12）。 */ ?>
-    <?php if ( ! $comment ) : $sum = ymkrf_voice_summary( $id ); if ( $sum ) : ?>
+    <?php /* 2026/12/04 ユーザー「まとめの文ですが、別に点数がなくても、あった方がよくない？」
+             → 手書きのメッセージがあるページにも、まとめの文を出します（全部のページ） */ ?>
+    <?php if ( true ) : $sum = ymkrf_voice_summary( $id ); if ( $sum ) : ?>
       <p class="p-voice__summary"><?php echo esc_html( $sum ); ?></p>
       <p class="p-voice__summarynote">※ いただいたアンケートのチェック内容をもとに、ヤマキシがまとめています。</p>
     <?php endif; endif; ?>
