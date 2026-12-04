@@ -111,6 +111,62 @@ function ymkrf_voice_parts_fix( $parts ) {
 
 	return $out;
 }
+/**
+ * 登録画面の①に並べる順（アンケート「仕事の通信簿」と同じ並び）
+ * 2026/12/04 ユーザー「チェック項目なんですが、アンケートと同じ並びにできない？」
+ *
+ * 名前は施工事例と同じ分け方のまま（お風呂・洗面化粧台など）。
+ * アンケートの言い方がちがうものは、小さく書きそえます。
+ * 蓄電池・太陽光発電は、アンケートにはありますが「その他」に入れます。
+ * ページや題名での並び順（ymkrf_voice_parts_list）は変えていません。
+ *
+ * @return array [ 'sheet' => [名前 => アンケートの言い方], 'extra' => [名前...] ]
+ */
+function ymkrf_voice_parts_admin_layout() {
+	$sheet = array(
+		'キッチン'             => '',
+		'お風呂'               => '浴室',
+		'トイレ'               => '',
+		'洗面化粧台'           => '洗面室',
+		'エコキュート'         => '',
+		'給湯器'               => '',
+		'オイルタンク'         => '',
+		'エクステリア'         => '',
+		'カーポート'           => '',
+		'外壁・屋根'           => '外壁／屋根',
+		'窓・断熱'             => '窓・サッシ',
+		'換気扇・レンジフード' => 'レンジフード',
+		'ドア'                 => '',
+		'修理・小工事'         => '',
+		'内装・改装'           => '改装・内装',
+		'その他'               => '',
+	);
+	$list = ymkrf_voice_parts_list();
+	foreach ( array_keys( $sheet ) as $k ) {
+		if ( ! in_array( $k, $list, true ) ) unset( $sheet[ $k ] );
+	}
+	$extra = array_values( array_diff( $list, array_keys( $sheet ) ) );
+	return array( 'sheet' => $sheet, 'extra' => $extra );
+}
+
+/**
+ * ページに出す「選んでいただいた理由」。
+ * 「その他」の横に中身（例：ガス契約中）が書いてあれば、「その他」のかわりにその言葉を出します。
+ * （2026/12/04 ユーザー「フロントで、ヤマキシをお選びいただいた理由その他の場合、その理由も反映して」）
+ * 「ご紹介（　様）」のお名前は、ここでは使いません（ページには出さない）。
+ */
+function ymkrf_voice_reasons_front( $post_id ) {
+	$reasons = ymkrf_voice_meta_array( $post_id, '_ymkrf_reasons' );
+	$other   = trim( (string) get_post_meta( $post_id, '_ymkrf_reasons_other', true ) );
+	if ( $other === '' ) return $reasons;
+	$out = array();
+	foreach ( (array) $reasons as $r ) {
+		$r = ( $r === 'その他' ) ? $other : $r;
+		if ( ! in_array( $r, $out, true ) ) $out[] = $r;
+	}
+	return $out;
+}
+
 function ymkrf_voice_reasons_list() {
 	return array(
 		'プラン内容','評判','家から近かったから',
@@ -161,11 +217,15 @@ function ymkrf_voice_meta_keys() {
 			'_ymkrf_case_no', '_ymkrf_survey_id', '_ymkrf_survey_pub_id',
 			'_ymkrf_parts', '_ymkrf_reasons', '_ymkrf_recommend', '_ymkrf_score',
 			'_ymkrf_trouble', '_ymkrf_after', '_ymkrf_comment',
+			'_ymkrf_summary', /* 手で直したまとめの文（2026/12/04） */
 			'_ymkrf_customer', '_ymkrf_area', '_ymkrf_read_info',
 			'_ymkrf_city', '_ymkrf_initial', '_ymkrf_shop', '_ymkrf_illust',
 			/* ①工事した箇所で「その他」に✓が入ったときの、中身の言葉
 			   （2026/09/22 ユーザー指示「その他の横に入力欄をもう1つ置いて」） */
 			'_ymkrf_parts_other',
+			/* ②選んでいただいた理由の「その他」「ご紹介（　様）」の中身（2026/12/04 ユーザー指示）
+			   ご紹介のお名前は、ページには出しません（管理画面だけ）。文字起こしはしません（ユーザー「3カ所の文字起こしは不要」） */
+			'_ymkrf_reasons_other', '_ymkrf_reasons_intro',
 		),
 		array_keys( ymkrf_voice_rating_fields() )
 	);
@@ -325,25 +385,40 @@ function ymkrf_voice_metabox( $post ) {
 	    <tr>
 	      <th>① 工事した箇所</th>
 	      <td class="ymkrf-voice__checks" id="ymkrf-parts">
-	        <?php foreach ( ymkrf_voice_parts_list() as $v ) : ?>
-	          <label><input type="checkbox" name="_ymkrf_parts[]" value="<?php echo esc_attr( $v ); ?>"
-	            <?php checked( in_array( $v, $parts, true ) ); ?>> <?php echo esc_html( $v ); ?></label>
-	          <?php /* 「その他」のときは、すぐ横に中身を書く欄を出します
-	                   （2026/09/22 ユーザー指示） */ ?>
-	          <?php if ( $v === 'その他' ) :
-	            $other = (string) $get( '_ymkrf_parts_other' );
-	            $on    = in_array( 'その他', $parts, true ); ?>
-	            <input type="text" name="_ymkrf_parts_other" id="ymkrf-parts-other"
-	                   value="<?php echo esc_attr( $other ); ?>"
-	                   placeholder="例：屋根の雪止め"
-	                   style="width:260px;margin-left:-4px<?php if ( ! $on ) echo ';display:none'; ?>">
-	          <?php endif; ?>
+	        <?php /* アンケートと同じ並び（2026/12/04）。4つずつ横に並べます。
+	                 「その他」のすぐ横に、中身を書く欄をいつも出します（2026/09/22・12/04 ユーザー指示）。
+	                 欄に書きこむと、「その他」に自動で✓が入ります。
+	                 この欄（①その他・②その他・②ご紹介）は手で入力します。文字起こしはしません（2026/12/04 ユーザー指示）。 */
+	        $ymkrf_pl = ymkrf_voice_parts_admin_layout(); ?>
+	        <div class="ymkrf-voice__grid ymkrf-voice__grid--4">
+	        <?php foreach ( $ymkrf_pl['sheet'] as $v => $sheet_word ) : ?>
+	          <label<?php if ( $v === 'その他' ) echo ' class="ymkrf-voice__otherlab"'; ?>><input type="checkbox" name="_ymkrf_parts[]" value="<?php echo esc_attr( $v ); ?>"
+	            <?php checked( in_array( $v, $parts, true ) ); ?>> <?php echo esc_html( $v ); ?><?php
+	            if ( $sheet_word !== '' ) echo ' <small class="ymkrf-voice__sheetword">' . esc_html( $sheet_word ) . '</small>'; ?><?php
+	          if ( $v === 'その他' ) :
+	            $other = (string) $get( '_ymkrf_parts_other' ); ?>
+	            <input type="text" name="_ymkrf_parts_other" id="ymkrf-parts-other" class="ymkrf-voice__othertxt"
+	                   data-for="その他" value="<?php echo esc_attr( $other ); ?>"
+	                   placeholder="例：屋根の雪止め／蓄電池">
+	          <?php endif; ?></label>
 	        <?php endforeach; ?>
+	        </div>
+	        <?php if ( $ymkrf_pl['extra'] ) : ?>
+	          <p class="ymkrf-voice__extrattl">アンケートにない箇所（施工事例と同じ分け方）</p>
+	          <div class="ymkrf-voice__grid ymkrf-voice__grid--4">
+	          <?php foreach ( $ymkrf_pl['extra'] as $v ) : ?>
+	            <label><input type="checkbox" name="_ymkrf_parts[]" value="<?php echo esc_attr( $v ); ?>"
+	              <?php checked( in_array( $v, $parts, true ) ); ?>> <?php echo esc_html( $v ); ?></label>
+	          <?php endforeach; ?>
+	          </div>
+	        <?php endif; ?>
 	        <script>
 	        jQuery(function($){
-	          /* 「その他」に✓が入っているときだけ、横の欄を出します */
-	          $('#ymkrf-parts input[type=checkbox][value="その他"]').on('change', function(){
-	            $('#ymkrf-parts-other').toggle( this.checked );
+	          /* 横の欄に書きこんだら、その項目（その他・ご紹介）に✓を入れます */
+	          $(document).on('input', '#ymkrf-parts .ymkrf-voice__othertxt, #ymkrf-reasons .ymkrf-voice__othertxt', function(){
+	            if ( $.trim( this.value ) !== '' ) {
+	              $(this).closest('td').find('input[type=checkbox][value="' + $(this).data('for') + '"]').prop('checked', true).trigger('change');
+	            }
 	          });
 	        });
 	        </script>
@@ -352,10 +427,26 @@ function ymkrf_voice_metabox( $post ) {
 	    <tr>
 	      <th>② 選んでいただいた理由</th>
 	      <td class="ymkrf-voice__checks" id="ymkrf-reasons">
-	        <?php foreach ( ymkrf_voice_reasons_list() as $v ) : ?>
-	          <label><input type="checkbox" name="_ymkrf_reasons[]" value="<?php echo esc_attr( $v ); ?>"
-	            <?php checked( in_array( $v, $reasons, true ) ); ?>> <?php echo esc_html( $v ); ?></label>
+	        <?php /* アンケートと同じ3つずつの並び。「その他（　）」「ご紹介（　様）」に中身を書く欄
+	                 （2026/12/04 ユーザー「選んで頂いた理由のその他とご紹介の箇所にも入力欄があると思うので作って」）
+	                 ご紹介のお名前は、管理画面だけで使います。ページには出しません。 */ ?>
+	        <div class="ymkrf-voice__grid ymkrf-voice__grid--3">
+	        <?php foreach ( ymkrf_voice_reasons_list() as $v ) :
+	          $cls = ( $v === 'その他' ) ? ' class="ymkrf-voice__otherlab"' : ( ( $v === 'ご紹介' ) ? ' class="ymkrf-voice__otherlab ymkrf-voice__full"' : '' ); ?>
+	          <label<?php echo $cls; ?>><input type="checkbox" name="_ymkrf_reasons[]" value="<?php echo esc_attr( $v ); ?>"
+	            <?php checked( in_array( $v, $reasons, true ) ); ?>> <?php echo esc_html( $v ); ?><?php
+	          if ( $v === 'その他' ) : ?>
+	            <input type="text" name="_ymkrf_reasons_other" id="ymkrf-reasons-other" class="ymkrf-voice__othertxt"
+	                   data-for="その他" value="<?php echo esc_attr( (string) $get( '_ymkrf_reasons_other' ) ); ?>"
+	                   placeholder="例：ガス契約中">
+	          <?php elseif ( $v === 'ご紹介' ) : ?>
+	            （<input type="text" name="_ymkrf_reasons_intro" id="ymkrf-reasons-intro" class="ymkrf-voice__othertxt"
+	                   data-for="ご紹介" value="<?php echo esc_attr( (string) $get( '_ymkrf_reasons_intro' ) ); ?>"
+	                   placeholder="ご紹介くださった方">様）
+	            <small class="ymkrf-voice__sheetword">お名前はページには出ません</small>
+	          <?php endif; ?></label>
 	        <?php endforeach; ?>
+	        </div>
 	      </td>
 	    </tr>
 
@@ -416,6 +507,28 @@ function ymkrf_voice_metabox( $post ) {
 	      <th>スタッフへのメッセージ</th>
 	      <td><textarea name="_ymkrf_comment" rows="3" class="large-text"><?php echo esc_textarea( $get( '_ymkrf_comment' ) ); ?></textarea>
 	          <div class="ymkrf-voice__crop" id="ymkrf-crop-comment"></div></td>
+	    </tr>
+	    <?php /* まとめの文（ページの「いただいた評価」の下に出る文）を手で直せる欄（2026/12/04 ユーザー指示）
+	             空のままなら、チェック内容から自動で作った文が出ます（うすい字で見本を出しています）。 */
+	    $ymkrf_sum_auto = ( $post->ID && function_exists( 'ymkrf_voice_summary_auto' ) ) ? ymkrf_voice_summary_auto( $post->ID ) : ''; ?>
+	    <tr>
+	      <th>まとめの文</th>
+	      <td><textarea name="_ymkrf_summary" id="ymkrf-summary" rows="4" class="large-text"
+	                    placeholder="<?php echo esc_attr( $ymkrf_sum_auto !== '' ? $ymkrf_sum_auto : '保存すると、チェック内容から自動で作った文がここに見本として出ます' ); ?>"><?php echo esc_textarea( $get( '_ymkrf_summary' ) ); ?></textarea>
+	          <p><button type="button" class="button" id="ymkrf-summary-fill" data-auto="<?php echo esc_attr( $ymkrf_sum_auto ); ?>"
+	                     <?php disabled( $ymkrf_sum_auto === '' ); ?>>自動の文を入れて直す</button></p>
+	          <p class="description">空のままなら、チェック内容から自動で作った文（うすい字）がページに出ます。<br>
+	            直したいときは「自動の文を入れて直す」を押してから書きかえて、保存してください。もとに戻すときは、欄を空にして保存します。<br>
+	            ※「スタッフへのメッセージ」が入っているページには、まとめの文は出ません。</p>
+	          <script>
+	          jQuery(function($){
+	            $('#ymkrf-summary-fill').on('click', function(){
+	              var $t = $('#ymkrf-summary');
+	              if ( $.trim( $t.val() ) === '' ) $t.val( $(this).data('auto') );
+	              $t.trigger('focus');
+	            });
+	          });
+	          </script></td>
 	    </tr>
 	    <tr>
 	      <th>お客様（市・町）</th>
@@ -590,6 +703,18 @@ add_action( 'admin_enqueue_scripts', function ( $hook ) {
 	    justify-content:center;background:rgba(0,0,0,.8);cursor:zoom-out;padding:20px}
 	  .ymkrf-voice__zoom img{max-width:96vw;max-height:92vh;background:#fff;box-shadow:0 10px 40px rgba(0,0,0,.5)}
 	  .ymkrf-voice__checks label{display:inline-block;min-width:190px;margin:0 10px 8px 0}
+	  /* アンケートと同じ並び（2026/12/04） */
+	  .ymkrf-voice__grid{display:grid;gap:4px 12px;max-width:900px}
+	  .ymkrf-voice__grid--4{grid-template-columns:repeat(4,minmax(0,1fr))}
+	  .ymkrf-voice__grid--3{grid-template-columns:repeat(3,minmax(0,1fr))}
+	  .ymkrf-voice__grid label{display:block;min-width:0;margin:0 0 4px;white-space:nowrap}
+	  /* 「その他」は各段の右はしにあるので、入力欄は右へはみ出してOK（アンケートと同じ位置にするため） */
+	  .ymkrf-voice__otherlab{overflow:visible}
+	  .ymkrf-voice__full{grid-column:1 / -1}
+	  .ymkrf-voice__othertxt{width:220px;max-width:100%;margin-left:4px}
+	  .ymkrf-voice__sheetword{color:#8c8f94;font-size:11.5px;margin-left:2px}
+	  .ymkrf-voice__extrattl{margin:10px 0 4px;color:#646970;font-size:12px;border-top:1px dashed #dcdcde;padding-top:8px}
+	  @media (max-width:900px){ .ymkrf-voice__grid--4,.ymkrf-voice__grid--3{grid-template-columns:repeat(2,minmax(0,1fr))} }
 	  .ymkrf-voice__radios label{display:inline-block;margin:0 16px 6px 0}
 	  .ymkrf-voice__crop{margin-top:8px}
 	  /* 満足度が空のときに出す注意 */
@@ -631,13 +756,14 @@ add_action( 'save_post_ymkrf_voice', function ( $post_id ) {
 		isset( $_POST['_ymkrf_score'] ) && $_POST['_ymkrf_score'] !== ''
 			? max( 0, min( 100, (int) $_POST['_ymkrf_score'] ) ) : '' );
 
-	foreach ( array( '_ymkrf_trouble', '_ymkrf_after', '_ymkrf_comment' ) as $k ) {
+	foreach ( array( '_ymkrf_trouble', '_ymkrf_after', '_ymkrf_comment', '_ymkrf_summary' ) as $k ) {
 		update_post_meta( $post_id, $k, isset( $_POST[ $k ] ) ? sanitize_textarea_field( $_POST[ $k ] ) : '' );
 	}
 	/* ①「その他」の横の欄も保存します（2026/12/03 ユーザー「その他のところに洗濯機カラン交換といれて保存しても、保存されない」
 	   → 保存する一覧に入っていなかったのが原因） */
 	foreach ( array( '_ymkrf_case_no', '_ymkrf_customer', '_ymkrf_read_info',
-	                 '_ymkrf_city', '_ymkrf_initial', '_ymkrf_shop', '_ymkrf_illust', '_ymkrf_parts_other' ) as $k ) {
+	                 '_ymkrf_city', '_ymkrf_initial', '_ymkrf_shop', '_ymkrf_illust', '_ymkrf_parts_other',
+	                 '_ymkrf_reasons_other', '_ymkrf_reasons_intro' ) as $k ) {
 		update_post_meta( $post_id, $k, isset( $_POST[ $k ] ) ? sanitize_text_field( $_POST[ $k ] ) : '' );
 	}
 
@@ -780,8 +906,17 @@ function ymkrf_voice_score( $post_id ) {
  * （番号が同じなら毎回同じ文になるので、表示がころころ変わることはありません）
  */
 function ymkrf_voice_summary( $post_id ) {
+	/* 登録画面の「まとめの文」に手で書いてあれば、そちらを出します。
+	   空のときは、チェック内容から自動で作ります（2026/12/04 ユーザー「まとめてある文章、登録後、登録画面で手入力でも編集できるようにして」） */
+	$m = trim( (string) get_post_meta( $post_id, '_ymkrf_summary', true ) );
+	if ( $m !== '' ) return $m;
+	return ymkrf_voice_summary_auto( $post_id );
+}
+
+/** チェック内容から自動で作るまとめの文（上の ymkrf_voice_summary から呼びます） */
+function ymkrf_voice_summary_auto( $post_id ) {
 	$parts   = ymkrf_voice_meta_array( $post_id, '_ymkrf_parts' );
-	$reasons = ymkrf_voice_meta_array( $post_id, '_ymkrf_reasons' );
+	$reasons = ymkrf_voice_reasons_front( $post_id ); /* 「その他」は中身の言葉に（2026/12/04） */
 	$shop    = ymkrf_voice_shop_name( $post_id );
 	$out     = array();
 

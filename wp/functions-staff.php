@@ -512,7 +512,16 @@ function ymkrf_staff_shop_card( $slug, $comment = '' ) {
 /** 施工事例のページに出す「担当しました」の札
  *  $comment … その工事についてのひとこと（空なら、スタッフの決まったひとこと）
  */
-function ymkrf_staff_card( $staff_id, $comment = '' ) {
+function ymkrf_staff_card( $staff_id, $comment = '', $opts = array() ) {
+
+	/* $opts['arrow'] = true のときは「この担当者のページを見る」を出さず、
+	   ひとことの一番うしろに「＞＞」だけ付けて、そこを本人のページへのリンクにします。
+	   （2026/12/04 ユーザー「この担当者のページを見るのテキストを削除して、紹介文の一番後ろに＞＞だけつけて　リンクってわかるように」
+	     いまはお客様の声のページだけ。施工事例はこれまでどおり） */
+	$arrow = ! empty( $opts['arrow'] );
+	/* $opts['cardlink'] = true のときは、札ぜんたいを本人のページへのリンクにして、右はしに「›」を置きます
+	   （2026/12/04 ユーザー「＞＞削除して。なんか良い方法ない?」→「札ぜんたいをリンクに」） */
+	$cardlink = ! empty( $opts['cardlink'] );
 
 	/* 「shop-tazuruhama」のときは、お店そのものが担当したという意味です。
 	   担当された方が退職されて、お名前をえらべないときに使います。
@@ -562,7 +571,11 @@ function ymkrf_staff_card( $staff_id, $comment = '' ) {
 
 	$face = $ok ? ymkrf_staff_face( $staff_id, 'medium' ) : ymkrf_staff_face( 0, 'medium' );
 
-	$h  = '<div class="p-staffcard">';
+	$ymkrf_link = ( $cardlink && $ok );
+	if ( $ymkrf_link ) $arrow = false;
+	$h  = $ymkrf_link
+		? '<a class="p-staffcard p-staffcard--link" href="' . esc_url( get_permalink( $staff_id ) ) . '">'
+		: '<div class="p-staffcard">';
 	$h .= '<span class="p-staffcard__face">' . $face . '</span>';
 	$h .= '<span class="p-staffcard__txt">';
 
@@ -573,14 +586,23 @@ function ymkrf_staff_card( $staff_id, $comment = '' ) {
 	if ( $name !== '' ) {
 		$h .= '<span class="p-staffcard__name">' . esc_html( $name ) . '</span>';
 	}
-	if ( $comment !== '' ) {
-		$h .= '<span class="p-staffcard__word">' . nl2br( esc_html( $comment ) ) . '</span>';
+	$ymkrf_arrow_a = ( $arrow && $ok )
+		? '<a class="p-staffcard__arrow" href="' . esc_url( get_permalink( $staff_id ) ) . '" aria-label="'
+		  . esc_attr( $name . 'のページを見る' ) . '">＞＞</a>'
+		: '';
+	if ( $comment !== '' || $ymkrf_arrow_a !== '' ) {
+		$h .= '<span class="p-staffcard__word">' . nl2br( esc_html( $comment ) )
+		    . ( $ymkrf_arrow_a !== '' ? ( $comment !== '' ? ' ' : '' ) . $ymkrf_arrow_a : '' ) . '</span>';
 	}
-	if ( $ok ) {
+	if ( $ok && ! $arrow && ! $ymkrf_link ) {
 		$h .= '<a class="p-staffcard__more" href="' . esc_url( get_permalink( $staff_id ) ) . '">'
 		    . 'この担当者のページを見る</a>';
 	}
 
+	if ( $ymkrf_link ) {
+		$h .= '</span><span class="p-staffcard__go" aria-hidden="true">›</span></a>';
+		return $h;
+	}
 	$h .= '</span></div>';
 	return $h;
 }

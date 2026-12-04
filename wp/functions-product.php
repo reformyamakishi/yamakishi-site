@@ -5053,7 +5053,8 @@ function ymkrf_product_cta( $place = 'product', $with_tel = false ) {
 	      </svg>
 	    </span>
 	    <span class="c-cta__name">0800-777-3331</span>
-	    <span class="c-cta__sub">通話無料<br>受付 9:00〜17:00</span>
+	    <?php /* お客様の声のページだけ、受付時間を出さずにボタンを低くしています（2026/12/04 ユーザー「電話の受付時間は削除して少し高さを低くして」） */ ?>
+	    <span class="c-cta__sub"><?php echo ( strpos( (string) $place, 'voice' ) === 0 ) ? '通話無料' : '通話無料<br>受付 9:00〜17:00'; ?></span>
 	  </a>
 	  <?php endif; ?>
 
