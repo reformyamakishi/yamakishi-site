@@ -4015,6 +4015,8 @@ add_action( 'wp_head', function () {
 	$desc = trim( preg_replace( '/\s+/u', ' ', $desc ) );
 	if ( $desc === '' ) return;
 
+	/* SEOテスト（inc/functions-works-seo.php）で中身を差しかえられるようにしています（2026/12/04） */
+	$desc = (string) apply_filters( 'ymkrf_works_meta_desc', $desc, $id );
 	echo '<meta name="description" content="'
 	   . esc_attr( mb_strimwidth( $desc, 0, 240, '…', 'UTF-8' ) ) . '">' . "\n";
 }, 1 );

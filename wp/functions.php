@@ -77,6 +77,8 @@ require_once get_stylesheet_directory() . '/inc/functions-voice-import.php';
 require_once get_stylesheet_directory() . '/inc/functions-works.php';
 /* 施工事例の並び順：案件番号の新しい順（形がちがう・無いものは最後）2026/12/04 */
 require_once get_stylesheet_directory() . '/inc/functions-works-order.php';
+/* 施工事例ページの見出し・題名・説明文を SEO に強い形に（テスト中：2607-0371）2026/12/04 */
+require_once get_stylesheet_directory() . '/inc/functions-works-seo.php';
 /* 施工事例「修理・小工事」の振り分けなおし（1回だけ使う道具。終わったら消してOK。2026/12/04） */
 require_once get_stylesheet_directory() . '/inc/functions-works-recat.php';
 require_once get_stylesheet_directory() . '/inc/functions-works-import.php';

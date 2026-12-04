@@ -16,6 +16,14 @@ while ( have_posts() ) : the_post();
   $wdone  = trim( (string) get_post_meta( $id, '_ymkrf_done', true ) );
   $wshop  = ymkrf_works_shop_name( $id );
   $wcase  = trim( (string) get_post_meta( $id, '_ymkrf_case_no', true ) );
+  /* テストで新しい見せ方をためす施工事例（2026/12/04 ユーザー「まずはテストで全て2607-0371だけ修正して」）
+     ・この工事で使った商品を1枚の札にまとめる
+     （Before／After の写真を全体で見せるのもためしたが、ユーザー「写真はさっきのほうがよいわ、元に戻して」で元にもどした）
+     よければ、この配列を空にして下の条件の $ymkrf_wtest をはずせば全部の施工事例になります。 */
+  $ymkrf_wtest_list = array( '2607-0371' );
+  $ymkrf_wtest      = in_array( $wcase, $ymkrf_wtest_list, true );
+  /* 見出し・題名・説明文を SEO に強い形にするテスト（inc/functions-works-seo.php。2026/12/04） */
+  $ymkrf_wseo = function_exists( 'ymkrf_works_seo_on' ) && ymkrf_works_seo_on( $id );
   $wprods = ymkrf_works_products( $id );
   $wptext = trim( (string) get_post_meta( $id, '_ymkrf_product_text', true ) );
   $wopack = get_post_meta( $id, '_ymkrf_oldpack', true ) === '1';
@@ -42,7 +50,7 @@ while ( have_posts() ) : the_post();
       $wcrumb = trim( ymkrf_works_title_head( $id, true ) );
       $wwho   = trim( ymkrf_works_area_name( $id ) . ' '
                     . ( get_post_meta( $id, '_ymkrf_initial', true ) ? get_post_meta( $id, '_ymkrf_initial', true ) . '様' : '' ) );
-      echo esc_html( trim( $wcrumb . ( $wwho !== '' ? '｜' . $wwho : '' ), '｜' ) );
+      echo esc_html( $ymkrf_wseo ? ymkrf_works_seo_h1( $id ) : trim( $wcrumb . ( $wwho !== '' ? '｜' . $wwho : '' ), '｜' ) );
     ?></li>
   </ol>
 </nav>
@@ -58,7 +66,7 @@ if ( function_exists( 'ymkrf_crumb_ld' ) ) {
 		$wc2 = reset( $wct2 );
 		$ldc[] = array( $wc2->name, get_term_link( $wc2 ) );
 	}
-	$ldc[] = array( trim( $wcrumb . ( $wwho !== '' ? '｜' . $wwho : '' ), '｜' ), get_permalink( $id ) );
+	$ldc[] = array( $ymkrf_wseo ? ymkrf_works_seo_h1( $id ) : trim( $wcrumb . ( $wwho !== '' ? '｜' . $wwho : '' ), '｜' ), get_permalink( $id ) );
 	ymkrf_crumb_ld( $ldc );
 }
 ?>
@@ -68,13 +76,18 @@ if ( function_exists( 'ymkrf_crumb_ld' ) ) {
 <div class="p-pagehead">
   <div class="l-wrap p-pagehead__inner">
     <span class="p-pagehead__en">WORKS</span>
-    <?php if ( $wcat || $warea ) : ?>
+    <?php /* SEOテスト中は、上の小さな札（箇所・市）は出しません。見出しと下の表に同じ言葉があるため */ ?>
+    <?php if ( ! $ymkrf_wseo && ( $wcat || $warea ) ) : ?>
       <p class="p-work__badges">
         <?php foreach ( $wcat as $t ) : ?><span class="p-work__badge"><?php echo esc_html( $t ); ?></span><?php endforeach; ?>
         <?php foreach ( $warea as $t ) : ?><span class="p-work__badge p-work__badge--a"><?php echo esc_html( $t ); ?></span><?php endforeach; ?>
       </p>
     <?php endif; ?>
+    <?php if ( $ymkrf_wseo ) : /* 頭に「施工事例」のオレンジの札（2026/12/04） */ ?>
+    <h1 class="p-pagehead__title"><span class="p-work__kind">施工事例</span><?php echo esc_html( ymkrf_works_seo_heading( $id ) ); ?></h1>
+    <?php else : ?>
     <h1 class="p-pagehead__title"><?php echo esc_html( ymkrf_works_h1( $id ) ); ?></h1>
+    <?php endif; ?>
     <?php
     /* お客様の声とひもづいているときだけ、そのお客様のイラストを出します。
        同じお客様だと、ひと目で分かるようにするためです。
@@ -87,7 +100,7 @@ if ( function_exists( 'ymkrf_crumb_ld' ) ) {
     <?php if ( $will ) : ?>
       <p class="p-work__headill"><?php echo $will; ?></p>
     <?php endif; ?>
-    <?php if ( $wshop ) : ?>
+    <?php if ( $wshop && ! $ymkrf_wseo ) : /* SEOテスト中は出さない（下の表の「担当した店舗」にあるため） */ ?>
       <p class="p-work__headshop">施工店舗：<?php echo esc_html( $wshop ); ?></p>
     <?php endif; ?>
   </div>
@@ -198,6 +211,12 @@ if ( function_exists( 'ymkrf_crumb_ld' ) ) {
         if ( isset( $wpurl[ $t ] ) && $wpurl[ $t ] !== '' ) $wlink[] = $line;
         else                                                $wplain[] = $line;
       }
+
+      /* 品番をえらばない商品（給湯器・エコキュートなど）が1つで、関連ページのない商品名（型番）があるときは、
+         1枚の札にまとめます：上に箇所の小さな札、まん中に型番を大きく、下に「○○の商品・価格を見る」
+         （2026/12/04 ユーザー「この工事で使った商品の箇所がいまいちだな」→「1枚の札にまとめる」） */
+      $wmerge = array();
+      if ( $ymkrf_wtest && count( $wcatlink ) === 1 && $wplain ) { $wmerge = $wplain; $wplain = array(); }
       ?>
 
       <?php if ( $wprods || $wlink || $wcatlink ) : ?>
@@ -207,10 +226,22 @@ if ( function_exists( 'ymkrf_crumb_ld' ) ) {
           <?php foreach ( $wcatlink as $cl ) :
             $clname = isset( $wgnames[ $cl ] ) ? $wgnames[ $cl ] : $cl;
             $cllink = ymkrf_works_catlink_link( $cl ); ?>
-            <a class="p-work__prod p-work__prod--txt" href="<?php echo esc_url( $cllink['url'] ); ?>">
+            <a class="p-work__prod p-work__prod--txt p-work__prod--cat" href="<?php echo esc_url( $cllink['url'] ); ?>">
               <span class="p-work__prodtxt">
-                <span class="p-work__prodname"><?php echo esc_html( $clname ); ?></span>
-                <span class="p-work__prodmore">商品ページを見る</span>
+                <?php if ( $wmerge ) : ?>
+                  <span class="p-work__ptag"><?php echo esc_html( $clname ); ?></span>
+                  <?php foreach ( $wmerge as $line ) :
+                    $maker = ymkrf_works_ptext_maker( $line );
+                    $mname = ( $maker !== '' ) ? trim( mb_substr( $line, mb_strlen( $maker ) ) ) : $line; ?>
+                    <span class="p-work__pmodel"><?php if ( $maker !== '' ) : ?><small><?php echo esc_html( $maker ); ?></small><?php endif; ?><?php echo esc_html( $mname ); ?></span>
+                    <?php if ( in_array( ymkrf_works_ptext_key( $line ), $wppack, true ) ) : ?>
+                      <span class="p-work__ppack">※ヤマキシ旧パック商品</span>
+                    <?php endif; ?>
+                  <?php endforeach; ?>
+                <?php else : ?>
+                  <span class="p-work__prodname"><?php echo esc_html( $clname ); ?></span>
+                <?php endif; ?>
+                <span class="p-work__prodmore"><?php echo esc_html( $clname ); ?>の商品・価格を見る</span>
               </span>
             </a>
           <?php endforeach; ?>

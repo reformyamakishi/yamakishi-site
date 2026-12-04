@@ -576,7 +576,13 @@ function ymkrf_staff_card( $staff_id, $comment = '', $opts = array() ) {
 	$h  = $ymkrf_link
 		? '<a class="p-staffcard p-staffcard--link" href="' . esc_url( get_permalink( $staff_id ) ) . '">'
 		: '<div class="p-staffcard">';
-	$h .= '<span class="p-staffcard__face">' . $face . '</span>';
+	/* 2026/12/04 ユーザー「この担当者のページを見る のテキストは不要。名前や顔写真をクリックするとリンクするようにして」
+	   → ふつうの札（施工事例など）は、顔写真と名前を本人のページへのリンクにします */
+	$ymkrf_namelink = ( $ok && ! $arrow && ! $ymkrf_link );
+	$ymkrf_url      = $ok ? esc_url( get_permalink( $staff_id ) ) : '';
+	$h .= $ymkrf_namelink
+		? '<a class="p-staffcard__face p-staffcard__face--link" href="' . $ymkrf_url . '" aria-label="' . esc_attr( $name . 'のページを見る' ) . '">' . $face . '</a>'
+		: '<span class="p-staffcard__face">' . $face . '</span>';
 	$h .= '<span class="p-staffcard__txt">';
 
 	if ( $shop || $role ) {
@@ -584,7 +590,9 @@ function ymkrf_staff_card( $staff_id, $comment = '', $opts = array() ) {
 		    . esc_html( trim( $shop . ( $shop && $role ? '　' : '' ) . $role ) ) . '</span>';
 	}
 	if ( $name !== '' ) {
-		$h .= '<span class="p-staffcard__name">' . esc_html( $name ) . '</span>';
+		$h .= $ymkrf_namelink
+			? '<a class="p-staffcard__name p-staffcard__name--link" href="' . $ymkrf_url . '">' . esc_html( $name ) . '</a>'
+			: '<span class="p-staffcard__name">' . esc_html( $name ) . '</span>';
 	}
 	$ymkrf_arrow_a = ( $arrow && $ok )
 		? '<a class="p-staffcard__arrow" href="' . esc_url( get_permalink( $staff_id ) ) . '" aria-label="'
@@ -594,10 +602,7 @@ function ymkrf_staff_card( $staff_id, $comment = '', $opts = array() ) {
 		$h .= '<span class="p-staffcard__word">' . nl2br( esc_html( $comment ) )
 		    . ( $ymkrf_arrow_a !== '' ? ( $comment !== '' ? ' ' : '' ) . $ymkrf_arrow_a : '' ) . '</span>';
 	}
-	if ( $ok && ! $arrow && ! $ymkrf_link ) {
-		$h .= '<a class="p-staffcard__more" href="' . esc_url( get_permalink( $staff_id ) ) . '">'
-		    . 'この担当者のページを見る</a>';
-	}
+	/* 「この担当者のページを見る」は出さない（2026/12/04。顔写真・名前がリンク） */
 
 	if ( $ymkrf_link ) {
 		$h .= '</span><span class="p-staffcard__go" aria-hidden="true">›</span></a>';

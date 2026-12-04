@@ -374,7 +374,12 @@ if ( function_exists( 'ymkrf_subsidy_section' ) ) ymkrf_subsidy_section(); ?>
           <h3 class="p-price__name">給湯器・エコキュート</h3>
           <p class="p-price__desc">お湯が出ない、というときもすぐお伺いします。夜間・休日のトラブルにも対応。</p>
           <p class="p-price__yen p-price__yen--challenge"><span class="above above--all"><i class="fuki">工事費も<br>処分費も</i><b>全部コミコミ!!</b></span><span class="chal">地域最安値に挑戦中！</span></p>
-          <a class="p-price__link" href="<?php echo esc_url( ymkrf_cat_url( 'boiler' ) ); ?>">プランを見る</a>
+          <?php /* 給湯器とエコキュートは商品ページが分かれているので、ボタンを2つにします
+                   （2026/12/04 ユーザー「給湯器・エコキュートのバナーのリンク先にエコキュートがないんだけど」） */ ?>
+          <div class="p-price__links2">
+            <a class="p-price__link" href="<?php echo esc_url( ymkrf_cat_url( 'boiler' ) ); ?>">給湯器</a>
+            <a class="p-price__link" href="<?php echo esc_url( ymkrf_cat_url( 'ecocute' ) ); ?>">エコキュート</a>
+          </div>
         </div>
       </div>
 
