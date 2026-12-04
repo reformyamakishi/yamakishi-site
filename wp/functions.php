@@ -62,6 +62,10 @@ require_once get_stylesheet_directory() . '/inc/functions-column-links.php';
 /* ↓ 旧ブログ（コラム）の取り込み。終わったらこの行とファイルを消してください */
 require_once get_stylesheet_directory() . '/inc/functions-column-import.php';
 require_once get_stylesheet_directory() . '/inc/functions-news.php';
+/* お知らせ帯（全ページいちばん上の赤い帯。2本まで）を管理画面で OPEN／CLOSE（2026/12/04） */
+require_once get_stylesheet_directory() . '/inc/functions-topbar.php';
+/* 補助金のお知らせ（トップのコーナー）を管理画面で OPEN／CLOSE（2026/12/04） */
+require_once get_stylesheet_directory() . '/inc/functions-subsidy.php';
 /* 案件番号（お客様の声と施工事例をつなぐ番号）。カンマ区切りに対応します */
 require_once get_stylesheet_directory() . '/inc/functions-case-no.php';
 require_once get_stylesheet_directory() . '/inc/functions-voice.php';
@@ -71,6 +75,10 @@ require_once get_stylesheet_directory() . '/inc/functions-voice.php';
       公開したら、この行と inc/functions-voice-import.php を消してください */
 require_once get_stylesheet_directory() . '/inc/functions-voice-import.php';
 require_once get_stylesheet_directory() . '/inc/functions-works.php';
+/* 施工事例の並び順：案件番号の新しい順（形がちがう・無いものは最後）2026/12/04 */
+require_once get_stylesheet_directory() . '/inc/functions-works-order.php';
+/* 施工事例「修理・小工事」の振り分けなおし（1回だけ使う道具。終わったら消してOK。2026/12/04） */
+require_once get_stylesheet_directory() . '/inc/functions-works-recat.php';
 require_once get_stylesheet_directory() . '/inc/functions-works-import.php';
 /* ↓ 本番サイトからの施工事例の取り込み。
       制作中はいまのサイトにも登録されるので、

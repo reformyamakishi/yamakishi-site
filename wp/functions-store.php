@@ -748,3 +748,25 @@ add_action( 'wp_footer', function () {
 			JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ) . '</script>' . "\n";
 	}
 }, 5 );
+
+/* ============================================================
+   施工事例の一覧をお店でしぼり込み（/works/?shop=nonoichi）
+   店舗ページの「○○店の施工事例をもっと見る」のリンク先です（2026/12/04 ユーザー指示）
+   ============================================================ */
+add_action( 'pre_get_posts', function ( $q ) {
+	if ( is_admin() || ! $q->is_main_query() ) return;
+	if ( empty( $_GET['shop'] ) ) return;
+	if ( ! ( $q->is_post_type_archive( 'ymkrf_works' ) || $q->is_tax( array( 'ymkrf_works_cat', 'ymkrf_works_area' ) ) ) ) return;
+	$slug = sanitize_title( wp_unslash( $_GET['shop'] ) );
+	if ( ! ymkrf_store_get( $slug ) ) return;
+	$mq   = (array) $q->get( 'meta_query' );
+	$mq[] = array( 'key' => '_ymkrf_shop', 'value' => $slug );
+	$q->set( 'meta_query', $mq );
+} );
+/* お店でしぼった一覧は、ほかの一覧と中身が重なるので、検索エンジンには登録させません */
+add_filter( 'wp_robots', function ( $r ) {
+	if ( ! empty( $_GET['shop'] ) && ( is_post_type_archive( 'ymkrf_works' ) || is_tax( array( 'ymkrf_works_cat', 'ymkrf_works_area' ) ) ) ) {
+		$r['noindex'] = true; $r['follow'] = true;
+	}
+	return $r;
+} );

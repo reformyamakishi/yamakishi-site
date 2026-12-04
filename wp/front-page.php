@@ -83,7 +83,7 @@ get_header();
       </div>
 
       <div class="p-hero__mascot">
-        <p class="c-balloon p-hero__balloon">相談だけでも大丈夫トン♪</p>
+        <p class="c-balloon p-hero__balloon">相談だけでも<br>大丈夫トン♪</p><?php /* 2段・丸い吹き出し（2026/12/04 ユーザー指示） */ ?>
         <img class="p-hero__chara" src="<?php echo $asset; ?>/assets/img/character/char-hello.webp" width="503" height="640"
              alt="ヤマキシのキャラクターがあいさつしているイラスト" fetchpriority="high">
       </div>
@@ -264,29 +264,8 @@ get_header();
 <!-- ==========================================================
      補助金
      ========================================================== -->
-<section class="l-section l-section--soft" id="subsidy">
-  <div class="l-wrap">
-    <div class="p-subsidy" data-reveal>
-      <div class="p-subsidy__body">
-        <span class="p-subsidy__tag">2026年度 受付中</span>
-        <h2 class="p-subsidy__title">補助金を使えば、<br><b>今がいちばん</b>お得です。</h2>
-        <p class="p-subsidy__text">
-          対象になるかの確認から申請書類の準備まで、当社がまとめて代行します。
-          「うちは使えるの？」というご質問だけでも、お気軽にどうぞ。
-        </p>
-        <a class="c-btn c-btn--ghost" href="https://line.me/R/ti/p/@233okcdx" rel="noopener" data-cta="subsidy">補助金が使えるか聞いてみる</a>
-      </div>
-
-      <div>
-        <ul class="p-subsidy__list">
-          <li><span>窓・内窓リフォーム</span><b>最大100万円</b></li>
-          <li><span>エコキュート交換</span><b>最大12万円</b></li>
-          <li><span>浴室・トイレ・キッチンの断熱改修</span><b>対象</b></li>
-        </ul>
-      </div>
-    </div>
-  </div>
-</section>
+<?php /* 管理画面の左メニュー「補助金」で OPEN／CLOSE と中身を変えます。CLOSE のときは何も出ません（2026/12/04） */
+if ( function_exists( 'ymkrf_subsidy_section' ) ) ymkrf_subsidy_section(); ?>
 
 <!-- ==========================================================
      パック価格

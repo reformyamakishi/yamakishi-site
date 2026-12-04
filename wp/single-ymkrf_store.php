@@ -256,7 +256,15 @@ if ( function_exists( 'ymkrf_crumb_ld' ) ) {
         </a>
       <?php endforeach; ?>
     </div>
-    <?php if ( $cities && function_exists( 'ymkrf_area_roman' ) ) :
+    <?php
+    /* 「金沢野々市店の施工事例をもっと見る」→ このお店が担当した施工事例だけの一覧（/works/?shop=nonoichi）
+       （2026/12/04 ユーザー「金沢市のリフォーム・施工事例をもっと見る、となっていますが、金沢野々市店の施工事例をもっと見るにして。同様他の店舗も」）
+       このお店の施工事例がまだ1件も公開されていないときだけ、これまでどおり市の一覧へ。 */
+    $ymkrf_shopworks = get_posts( array( 'post_type' => 'ymkrf_works', 'post_status' => 'publish', 'posts_per_page' => 1, 'fields' => 'ids',
+      'no_found_rows' => true, 'meta_query' => array( array( 'key' => '_ymkrf_shop', 'value' => $slug ) ) ) );
+    if ( $ymkrf_shopworks ) : ?>
+      <p class="p-store__more"><a class="c-more" href="<?php echo esc_url( add_query_arg( 'shop', $slug, get_post_type_archive_link( 'ymkrf_works' ) ) ); ?>"><?php echo esc_html( $name ); ?>の施工事例をもっと見る</a></p>
+    <?php elseif ( $cities && function_exists( 'ymkrf_area_roman' ) ) :
       $rm0 = ymkrf_area_roman( $cities[0] ); ?>
       <?php if ( $rm0 !== '' ) : ?>
         <p class="p-store__more"><a class="c-more" href="<?php echo esc_url( ymkrf_area_url( $rm0 ) ); ?>"><?php echo esc_html( $cities[0] ); ?>のリフォーム・施工事例をもっと見る</a></p>
@@ -304,7 +312,7 @@ $news = get_posts( array( 'post_type' => 'ymkrf_news', 'post_status' => 'publish
     <?php if ( $news ) : ?>
       <ul class="p-store__news">
         <?php foreach ( $news as $nw ) : ?>
-          <li><a href="<?php echo esc_url( get_permalink( $nw ) ); ?>"><time datetime="<?php echo esc_attr( get_the_date( 'Y-m-d', $nw ) ); ?>"><?php echo esc_html( get_the_date( 'Y.m.d', $nw ) ); ?></time><span><?php echo esc_html( get_the_title( $nw ) ); ?></span></a></li>
+          <li><a href="<?php echo esc_url( get_permalink( $nw ) ); ?>"><time datetime="<?php echo esc_attr( get_the_date( 'Y-m-d', $nw ) ); ?>"><?php echo esc_html( get_the_date( 'Y.m.d', $nw ) ); ?></time><span><?php if ( function_exists( 'ymkrf_news_new_badge' ) ) echo ymkrf_news_new_badge( $nw->ID ); ?><?php echo esc_html( get_the_title( $nw ) ); ?></span></a></li>
         <?php endforeach; ?>
       </ul>
     <?php endif; ?>

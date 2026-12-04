@@ -26,6 +26,10 @@ $wareaN = ( $wareaT && ! is_wp_error( $wareaT ) ) ? $wareaT->name : '';
 /* 見出しに出す言葉（エリア＋部位） */
 $wname = trim( $wareaN . ( $wareaN !== '' && $wcatN !== '' ? 'の' : '' ) . $wcatN );
 
+/* お店でしぼり込み（/works/?shop=nonoichi）。店舗ページの「○○店の施工事例をもっと見る」から来ます（2026/12/04） */
+$wshop = ( isset( $_GET['shop'] ) && function_exists( 'ymkrf_store_get' ) ) ? ymkrf_store_get( sanitize_title( wp_unslash( $_GET['shop'] ) ) ) : null;
+if ( $wshop && ! empty( $wshop['name'] ) ) $wname = trim( $wshop['name'] . ( $wname !== '' ? 'の' . $wname : '' ) );
+
 /* しぼり込みボタン用（件数が0のものは出しません） */
 $wcats  = get_terms( array( 'taxonomy' => 'ymkrf_works_cat',  'hide_empty' => true ) );
 $wareas = get_terms( array( 'taxonomy' => 'ymkrf_works_area', 'hide_empty' => true ) );

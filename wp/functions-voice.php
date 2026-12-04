@@ -728,17 +728,19 @@ add_action( 'admin_enqueue_scripts', function ( $hook ) {
 	  .ymkrf-voice__partsneed.is-on{display:block}
 	  #ymkrf-parts.is-need .ymkrf-voice__grid{outline:2px solid #d63638;outline-offset:6px;border-radius:4px}
 	  /* アンケートと同じ並び（2026/12/04） */
-	  .ymkrf-voice__grid{display:grid;gap:4px 12px;max-width:900px}
-	  .ymkrf-voice__grid--4{grid-template-columns:repeat(4,minmax(0,1fr))}
-	  .ymkrf-voice__grid--3{grid-template-columns:repeat(3,minmax(0,1fr))}
+	  /* 2026/12/04 ユーザー「チェック項目自体、詰めれば？」「工事した箇所とおなじくらいに」
+	     → 列の幅を中身の長さに合わせて詰め、①も②も同じすき間（横22px）にそろえました。
+	       「その他」の入力欄も枠の中におさまります。 */
+	  .ymkrf-voice__grid{display:grid;gap:4px 22px;max-width:100%;width:max-content}
+	  .ymkrf-voice__grid--4{grid-template-columns:repeat(4,max-content)}
+	  .ymkrf-voice__grid--3{grid-template-columns:repeat(3,max-content)}
 	  .ymkrf-voice__grid label{display:block;min-width:0;margin:0 0 4px;white-space:nowrap}
-	  /* 「その他」は各段の右はしにあるので、入力欄は右へはみ出してOK（アンケートと同じ位置にするため） */
 	  .ymkrf-voice__otherlab{overflow:visible}
 	  .ymkrf-voice__full{grid-column:1 / -1}
 	  .ymkrf-voice__othertxt{width:220px;max-width:100%;margin-left:4px}
 	  .ymkrf-voice__sheetword{color:#8c8f94;font-size:11.5px;margin-left:2px}
 	  .ymkrf-voice__extrattl{margin:10px 0 4px;color:#646970;font-size:12px;border-top:1px dashed #dcdcde;padding-top:8px}
-	  @media (max-width:900px){ .ymkrf-voice__grid--4,.ymkrf-voice__grid--3{grid-template-columns:repeat(2,minmax(0,1fr))} }
+	  @media (max-width:900px){ .ymkrf-voice__grid{width:auto} .ymkrf-voice__grid--4,.ymkrf-voice__grid--3{grid-template-columns:repeat(2,minmax(0,1fr))} }
 	  .ymkrf-voice__radios label{display:inline-block;margin:0 16px 6px 0}
 	  .ymkrf-voice__crop{margin-top:8px}
 	  /* 満足度が空のときに出す注意 */

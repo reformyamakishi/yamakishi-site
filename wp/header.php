@@ -33,11 +33,8 @@ $asset = get_stylesheet_directory_uri();
 <?php wp_body_open(); ?>
 <a class="skip-link" href="#main">本文へスキップ</a>
 
-<!-- お知らせ帯（管理画面から変えたい場合はカスタマイザーの設定値に差し替えてください） -->
-<div class="p-notice">
-  住宅省エネ2026キャンペーン 受付中／窓リフォーム 最大100万円・エコキュート 最大12万円
-  <a href="<?php echo esc_url( home_url( '/#subsidy' ) ); ?>">くわしく見る</a>
-</div>
+<!-- お知らせ帯。管理画面の左メニュー「お知らせ帯」で、2本まで OPEN／CLOSE と中身を変えます（2026/12/04） -->
+<?php if ( function_exists( 'ymkrf_topbar_notice' ) ) ymkrf_topbar_notice(); ?>
 
 <header class="p-header">
   <div class="p-header__inner">
