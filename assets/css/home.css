@@ -730,3 +730,9 @@
 .p-partner-bnr{ display:block; width:min(100%,360px); margin:28px auto 0; border-radius:10px; overflow:hidden; box-shadow:0 2px 10px rgba(0,0,0,.08); }
 .p-partner-bnr img{ display:block; width:100%; height:auto; }
 .p-partner-bnr:hover{ opacity:.88; }
+
+/* 給湯器・エコキュートのカードはボタンを2つ並べます（2026/12/04）
+   ほかのカードは「どこを押しても開く」透明な板をかぶせていますが、2つあるとどちらかに片寄るので、ここだけ外します */
+.p-price__links2{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.p-price__links2 .p-price__link{ font-size:14px; padding:0 8px; }
+.p-price__links2 .p-price__link::before{ content:none; }
