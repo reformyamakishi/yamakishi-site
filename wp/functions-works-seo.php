@@ -24,9 +24,21 @@ function ymkrf_works_seo_tests() {
 
 /** この施工事例で新しい形を使うか */
 function ymkrf_works_seo_on( $post_id ) {
-	$no = trim( (string) get_post_meta( $post_id, '_ymkrf_case_no', true ) );
-	return in_array( $no, ymkrf_works_seo_tests(), true );
+	/* 2026/12/04 ユーザー「いったんここまでの施工事例全ページを修正して」→ 全部の施工事例でこの形に */
+	return get_post_type( $post_id ) === 'ymkrf_works';
 }
+
+/* 点検（見るだけ）：同じ題名になってしまう施工事例の組を返します */
+add_action( 'wp_ajax_ymkrf_works_seo_dupes', function () {
+	if ( ! current_user_can( 'manage_options' ) ) wp_send_json_error( 'no' );
+	check_ajax_referer( 'ymkrf_works_recat', 'nonce' );
+	$ids = get_posts( array( 'post_type' => 'ymkrf_works', 'post_status' => array( 'publish', 'draft', 'pending', 'private', 'future' ), 'posts_per_page' => -1, 'fields' => 'ids' ) );
+	$map = array();
+	foreach ( $ids as $id ) $map[ ymkrf_works_seo_doc_title( $id ) ][] = $id;
+	$d = array_filter( $map, function ( $v ) { return count( $v ) > 1; } );
+	uasort( $d, function ( $a, $b ) { return count( $b ) - count( $a ); } );
+	wp_send_json_success( array( 'total' => count( $ids ), 'groups' => count( $d ), 'posts' => array_sum( array_map( 'count', $d ) ), 'top' => array_slice( array_map( 'count', $d ), 0, 15, true ), 'ex' => array_slice( $d, 0, 3, true ) ) );
+} );
 
 /** 「エコキュート交換」「キッチンリフォーム」「お風呂・洗面化粧台のリフォーム」など、なにをした工事か */
 function ymkrf_works_seo_work( $post_id ) {

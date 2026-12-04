@@ -21,7 +21,7 @@ while ( have_posts() ) : the_post();
      （Before／After の写真を全体で見せるのもためしたが、ユーザー「写真はさっきのほうがよいわ、元に戻して」で元にもどした）
      よければ、この配列を空にして下の条件の $ymkrf_wtest をはずせば全部の施工事例になります。 */
   $ymkrf_wtest_list = array( '2607-0371' );
-  $ymkrf_wtest      = in_array( $wcase, $ymkrf_wtest_list, true );
+  $ymkrf_wtest      = true; /* 2026/12/04 ユーザー「いったんここまでの施工事例全ページを修正して」→ 全部の施工事例に */
   /* 見出し・題名・説明文を SEO に強い形にするテスト（inc/functions-works-seo.php。2026/12/04） */
   $ymkrf_wseo = function_exists( 'ymkrf_works_seo_on' ) && ymkrf_works_seo_on( $id );
   $wprods = ymkrf_works_products( $id );
@@ -143,10 +143,31 @@ if ( function_exists( 'ymkrf_crumb_ld' ) ) {
             <tr><th>完工時期</th><td><?php echo esc_html( $wdone ); ?></td></tr>
           <?php endif; ?>
           <?php if ( $warea ) : ?>
-            <tr><th>施工エリア</th><td><?php echo esc_html( implode( '／', $warea ) ); ?></td></tr>
+            <tr><th>施工エリア</th><td><?php
+              /* 市町のページ（/area/○○/）へのリンク（2026/12/04 ユーザー「施工エリアも」リンクして） */
+              $warea_terms = get_the_terms( $id, 'ymkrf_works_area' );
+              $warea_out   = array();
+              if ( $warea_terms && ! is_wp_error( $warea_terms ) ) {
+                foreach ( $warea_terms as $wat ) {
+                  $wal = get_term_link( $wat );
+                  $warea_out[] = is_wp_error( $wal )
+                    ? esc_html( $wat->name )
+                    : '<a class="p-work__speclink" href="' . esc_url( $wal ) . '">' . esc_html( $wat->name ) . '</a>';
+                }
+              }
+              echo $warea_out ? implode( '／', $warea_out ) : esc_html( implode( '／', $warea ) );
+            ?></td></tr>
           <?php endif; ?>
           <?php if ( $wshop ) : ?>
-            <tr><th>担当した店舗</th><td><?php echo esc_html( $wshop ); ?></td></tr>
+            <tr><th>担当した店舗</th><td><?php
+              /* 店舗ページ（/shops/○○/）へのリンク（2026/12/04 ユーザー「川北店の文字、リンクして」） */
+              $wshop_slug = trim( (string) get_post_meta( $id, '_ymkrf_shop', true ) );
+              if ( $wshop_slug !== '' && function_exists( 'ymkrf_shop_url' ) ) {
+                echo '<a class="p-work__speclink" href="' . esc_url( ymkrf_shop_url( $wshop_slug ) ) . '">' . esc_html( $wshop ) . '</a>';
+              } else {
+                echo esc_html( $wshop );
+              }
+            ?></td></tr>
           <?php endif; ?>
           <?php /* 営業担当は、下の「この工事を担当しました」で顔写真といっしょに出します */ ?>
         </tbody>
