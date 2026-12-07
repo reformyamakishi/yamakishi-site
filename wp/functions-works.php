@@ -2160,7 +2160,7 @@ function ymkrf_works_photo_field( $which, $label, $note, $post_id ) {
 	  <p class="ymkrf-photo__btns">
 	    <button type="button" class="button button-primary ymkrf-photo__pick"
 	            data-target="<?php echo esc_attr( $dom ); ?>"
-	            data-title="<?php echo esc_attr( $label . 'をえらぶ' ); ?>">写真をえらぶ</button>
+	            data-title="<?php echo esc_attr( $label . 'の写真を登録' ); ?>">写真を登録</button><?php /* 「写真をえらぶ」→「写真を登録」（2026/12/07 ユーザー「写真をえらぶではなく、ここでは登録になります」） */ ?>
 	  </p>
 	  <p class="description"><?php echo wp_kses_post( $note ); ?></p>
 	  <script>
@@ -2200,37 +2200,31 @@ function ymkrf_works_metabox( $post ) {
 	  <table class="form-table ymkrf-works__table">
 
 	    <tr>
-	      <th>案件番号</th>
+	      <th>案件番号 <span class="ymkrf-need">必須</span></th>
 	      <td>
-	        <input type="text" name="_ymkrf_case_no" value="<?php echo esc_attr( $get( '_ymkrf_case_no' ) ); ?>" class="regular-text">
-	        <p class="description">
-	          URLの後半になります（例：/works/kitchen/2604-0180/）。<br>
-	          <b>お客様の声と同じ番号を入れると、おたがいに自動でリンクします。</b><br>
-	          <?php /* 2026/09/29 ユーザー指示 */ ?>
-	          1つの工事に番号が2つ以上あるときは、
-	          <b>カンマで区切って</b>入れてください（例：2604-0365,2605-0083）。<br>
-	          URLには、いちばん最初の番号を使います。
-	        </p>
+	        <input type="text" name="_ymkrf_case_no" value="<?php echo esc_attr( $get( '_ymkrf_case_no' ) ); ?>" class="regular-text"
+	               placeholder="例：2604-0180（2つ以上はカンマで区切る）">
+	        <?php /* 説明文は消してシンプルに（2026/12/07 ユーザー「URLの後半になります…お客様の声と同じ番号を…などは削除してシンプルにして」）。
+	                 しくみは同じ：URLの後半になる／お客様の声と同じ番号で相互リンク／2つ以上はカンマ区切りで、URLは最初の番号 */ ?>
 	      </td>
 	    </tr>
 
 	    <tr>
-	      <th>工事費</th>
+	      <th>工事費 <span class="ymkrf-need">必須</span></th>
 	      <td>
 	        <input type="text" name="_ymkrf_price" value="<?php echo esc_attr( $get( '_ymkrf_price' ) ); ?>" class="regular-text"
 	               placeholder="例：128万円（工事費込み・税込）">
-	        <p class="description">金額を出したくないときは、空のままで大丈夫です。</p>
 	      </td>
 	    </tr>
 
 	    <tr>
-	      <th>工期</th>
+	      <th>工期 <span class="ymkrf-need">必須</span></th>
 	      <td><input type="text" name="_ymkrf_period" value="<?php echo esc_attr( $get( '_ymkrf_period' ) ); ?>" class="regular-text"
 	                 placeholder="例：3日"></td>
 	    </tr>
 
 	    <tr>
-	      <th>完工時期</th>
+	      <th>完工時期 <span class="ymkrf-need">必須</span></th>
 	      <td>
 	        <input type="text" name="_ymkrf_done" value="<?php echo esc_attr( $get( '_ymkrf_done' ) ); ?>" class="regular-text"
 	               placeholder="例：2026年7月">
@@ -2288,16 +2282,15 @@ function ymkrf_works_metabox( $post ) {
 	    </tr>
 
 	    <tr>
-	      <th>お客様（名字の頭文字）</th>
+	      <th>お客様 <span class="ymkrf-need">必須</span></th>
 	      <td>
 	        <input type="text" name="_ymkrf_initial" value="<?php echo esc_attr( $get( '_ymkrf_initial' ) ); ?>"
-	               class="small-text" maxlength="2" placeholder="例：Y"> 様
-	        <p class="description">題名のうしろに「（Y様）」と付きます。空でもかまいません。</p>
+	               class="small-text" style="width:6em" maxlength="2" placeholder="例：Y"> 様<?php /* 例の文字が切れないよう少し広く（2026/12/07） */ ?>
 	      </td>
 	    </tr>
 
 	    <tr>
-	      <th>担当した店舗</th>
+	      <th>担当した店舗 <span class="ymkrf-need">必須</span></th>
 	      <td>
 	        <?php $cur = (string) $get( '_ymkrf_shop' );
 	        /* 「すべて」の人でなければ、自分の所属店舗だけえらべます（2026/10/29 ユーザー「その人が所属している店舗のみの
@@ -2380,34 +2373,50 @@ function ymkrf_works_metabox( $post ) {
 	    </tr>
 
 	    <tr>
-	      <th>営業担当からのひとこと</th>
+	      <th>担当者コメント <span class="ymkrf-need">必須</span></th>
 	      <td>
 	        <textarea name="_ymkrf_works_comment" rows="4" class="large-text"
 	                  placeholder="例：使いやすさを第一に、ご主人の背の高さに合わせて高さを決めました。&#10;工事中もお気づかいいただき、ありがとうございました。"><?php
 	          echo esc_textarea( (string) $get( '_ymkrf_works_comment' ) ); ?></textarea>
 	        <p class="description">
 	          この工事について、担当者からのひとことです。ページの下のほうに、
-	          <b>顔写真といっしょに</b>出ます。空でもかまいません。
+	          <b>顔写真といっしょに</b>出ます。
 	        </p>
 	      </td>
 	    </tr>
 
 	    <tr>
-	      <th>リフォームした箇所</th>
+	      <th>リフォーム<br>箇所 <span class="ymkrf-need">必須</span></th>
 	      <td>
 	        <?php if ( $parts ) : ?>
 	          <div class="ymkrf-works__parts">
 	            <?php foreach ( $parts as $pt ) : ?>
+	              <?php if ( $pt->slug === 'other' ) :
+	                /* 2026/12/07 ユーザー「その他のリフォーム箇所の箇所不要、リフォームした箇所のその他にチェック欄ではなく入力欄作って」
+	                   → 「その他」はチェックの代わりに入力欄。書いた中身は今までどおり _ymkrf_work_items（ページの「工事の内容」の ✓）。
+	                   ・2つ以上は「、」で区切る。長くなると欄が横に伸びる（札の幅をこえたら2マス・3マス…と広がる）
+	                   ・書くと「その他」の箇所に自動でチェックが入り、空にするとはずれる（チェックは見えない）
+	                   ・★さわらずに保存したときは、今の中身もチェックも変えません（入力したときだけ name が付いて送られる） */
+	                $oth_on   = in_array( (int) $pt->term_id, $partsel, true );
+	                $oth_list = array_values( array_filter( array_map( 'trim', preg_split( '/\R/u', (string) $items ) ), 'strlen' ) ); ?>
+	                <label class="ymkrf-works__parts-other" id="ymkrf-other-tile">
+	                  <input type="checkbox" name="ymkrf_works_cat[]" value="<?php echo (int) $pt->term_id; ?>"
+	                         id="ymkrf-other-chk" style="display:none" <?php checked( $oth_on ); ?>>
+	                  <span><?php echo esc_html( $pt->name ); ?></span>
+	                  <input type="text" id="ymkrf-other-in" class="ymkrf-works__other-in"
+	                         value="<?php echo esc_attr( implode( '、', $oth_list ) ); ?>" placeholder="例：網戸の張りかえ">
+	                </label>
+	              <?php else : ?>
 	              <label>
 	                <input type="checkbox" name="ymkrf_works_cat[]" value="<?php echo (int) $pt->term_id; ?>"
 	                  <?php checked( in_array( (int) $pt->term_id, $partsel, true ) ); ?>>
 	                <span><?php echo esc_html( $pt->name ); ?></span>
 	              </label>
+	              <?php endif; ?>
 	            <?php endforeach; ?>
 	          </div>
 	          <p class="description">
-	            いくつでもえらべます。<b>いちばん上でチェックした箇所が、URLになります</b>
-	            （例：/works/<b>kitchen</b>/2604-0180/）。
+	            いくつでもえらべます。「その他」は書くだけでOK（2つ以上は「、」で区切る）。<?php /* 「いちばん上でチェックした箇所が、URLになります（例…）」は、ややこしいので消した（2026/12/07 ユーザー指示）。しくみは同じ */ ?>
 	          </p>
 	        <?php else : ?>
 	          <p class="description">項目がまだ作られていません。</p>
@@ -2415,17 +2424,36 @@ function ymkrf_works_metabox( $post ) {
 	      </td>
 	    </tr>
 
-	    <tr>
-	      <th>その他施工箇所など</th>
-	      <td>
-	        <textarea name="_ymkrf_work_items" rows="6" class="large-text ymkrf-works__items"
-	                  placeholder="上のチェックにない施工箇所、工夫した箇所、お客様からのご要望など、参考になることがあれば入力してください。"><?php
-	          echo esc_textarea( $items ); ?></textarea>
-	      </td>
-	    </tr>
+	    <?php /* 「その他のリフォーム箇所」の行は消した（2026/12/07 ユーザー「その他のリフォーム箇所の箇所不要」）。
+	             上の「リフォームした箇所」の「その他」の入力欄に入れる */ ?>
+	    <script>
+	    jQuery(function ($) {
+	      var $tile = $('#ymkrf-other-tile'), $in = $('#ymkrf-other-in'), $chk = $('#ymkrf-other-chk');
+	      if (!$in.length) return;
+	      var $grid = $tile.parent();
+	      var $m = $('<span>').css({ position: 'absolute', visibility: 'hidden', whiteSpace: 'pre', left: -9999, top: 0 }).appendTo('body');
+	      function fit() {   /* 書いた長さに合わせて、札を2マス・3マス…と広げる */
+	        $m.css('font', $in.css('font')).text($in.val() || $in.attr('placeholder') || '');
+	        var need = Math.ceil($m.width()) + 30;              /* 入力欄に要る幅 */
+	        var cols = $grid.css('grid-template-columns').split(' ').length || 1;
+	        var colw = ($grid.width() - 14 * (cols - 1)) / cols;
+	        var lab  = $tile.find('span').outerWidth(true) + 40; /* 「その他」の文字と余白 */
+	        var span = Math.min(cols, Math.max(1, Math.ceil((need + lab) / colw)));
+	        $tile.css('grid-column', span >= cols ? '1 / -1' : 'span ' + span);
+	      }
+	      $in.on('input', function () {
+	        $in.attr('name', '_ymkrf_work_items_one');          /* さわったときだけ送る */
+	        $chk.prop('checked', $.trim($in.val()) !== '');
+	        fit();
+	      });
+	      $in.on('keydown', function (e) { if (e.key === 'Enter') e.preventDefault(); });  /* Enter で保存されないように */
+	      $tile.on('click', function (e) { if (e.target !== $in[0]) { e.preventDefault(); $in.trigger('focus'); } });
+	      fit(); $(window).on('resize', fit);
+	    });
+	    </script>
 
 	    <tr>
-	      <th>写真</th>
+	      <th>写真 <span class="ymkrf-need">必須</span><br><small style="font-weight:400;color:#646970">BeforeとAfter</small></th>
 	      <td>
 	        <div class="ymkrf-photos">
 	          <?php
@@ -2438,7 +2466,7 @@ function ymkrf_works_metabox( $post ) {
 	          ?>
 	        </div>
 	        <p class="description">
-	          それぞれ<b>5枚まで</b>入れられます。まとめてえらべます。<br>
+	          それぞれ<b>5枚まで</b>登録できます。まとめて登録できます。<br>
 	          <b>1枚目がいちばん大事な写真</b>です。BeforeとAfterの1枚目で
 	          「左右に動かして見くらべる」表示を作り、<b>Afterの1枚目が一覧に出ます</b>。<br>
 	          写真の上の <b>◀ ▶</b> で順番を入れかえ、<b>×</b> ではずせます。<br>
@@ -2448,7 +2476,7 @@ function ymkrf_works_metabox( $post ) {
 	    </tr>
 
 	    <tr>
-	      <th>使った商品</th>
+	      <th>施工した<br>関連商品 <span class="ymkrf-need">必須</span></th><?php /* 「使った商品」から変更（2026/12/07 ユーザー指示） */ ?>
 	      <td>
 	        <div class="ymkrf-works__pgroups">
 	          <?php foreach ( $pgroups as $gk => $g ) : ?>
@@ -2466,7 +2494,7 @@ function ymkrf_works_metabox( $post ) {
 	                    <span><?php echo esc_html( $g['label'] ); ?></span>
 	                  </label>
 	                <?php else : ?>
-	                  <?php echo esc_html( $g['label'] ); ?>
+	                  <?php echo esc_html( $gk === 'other' ? 'その他関連商品' : $g['label'] ); /* 2026/12/07「その他」→「その他関連商品」 */ ?>
 	                  <?php if ( $gk !== 'other' ) : ?>
 	                    <span class="ymkrf-works__pnum"><?php echo count( $g['items'] ); ?></span>
 	                  <?php endif; ?>
@@ -2503,72 +2531,30 @@ function ymkrf_works_metabox( $post ) {
 	                </div>
 	              <?php elseif ( $gk !== 'other' ) : ?>
 	                <p class="ymkrf-works__pempty">商品ページができたら、ここに出ます。<br>
-	                  それまでは、いちばん下の「その他」に商品名を書いてください。</p>
+	                  それまでは、いちばん下の「その他関連商品」に商品名を書いてください。</p>
 	              <?php endif; ?>
 
 	              <?php if ( $gk === 'other' ) : ?>
 	                <?php
-	                /* 商品ページが無いものは、ここに書きます。1行に1商品。
-	                   左が「旧パック商品」のチェック、右がこのサイトの中の
-	                   関連ページ（エコキュートや給湯器の一覧など）のURLです。
-	                   （2026/09/08 ユーザー指示「一行にしたい。その下に、
-	                     このサイトの関連ぺージのURLを入力する欄作って」） */
-	                $ptlines = array_values( array_filter( array_map( 'trim',
+	                /* 2026/12/07 ユーザー「関連ページが無い商品・旧パック・関連ページのURL…この辺りは削除して、その他関連商品 の欄1つだけにして」
+	                   → 欄は1つ（1行に1商品。長くなると下に伸びる）。
+	                   ★これまでに入れた「旧パック」の印と「関連ページのURL」は消さずに残します（保存のとき、同じ商品名なら引きつぐ。下の保存の処理）。
+	                     ページにもこれまでどおり出ます（例：2607-0371 の HE-S37LQS のリンク）。 */
+	                $ptall = implode( "\n", array_values( array_filter( array_map( 'trim',
 	                  preg_split( '/\R/u', (string) $get( '_ymkrf_product_text' ) ) ),
-	                  function ( $v ) { return $v !== ''; } ) );
-	                $ptpack  = array_values( array_filter( array_map( 'trim',
-	                  preg_split( '/\R/u', (string) $get( '_ymkrf_ptext_pack' ) ) ),
-	                  function ( $v ) { return $v !== ''; } ) );
-
-	                /* URLは「商品名|URL」の形でしまってあります */
-	                $pturl = array();
-	                foreach ( preg_split( '/\R/u', (string) $get( '_ymkrf_ptext_url' ) ) as $u ) {
-	                  $u = trim( $u );
-	                  if ( $u === '' || strpos( $u, '|' ) === false ) continue;
-	                  list( $un, $uu ) = array_map( 'trim', explode( '|', $u, 2 ) );
-	                  if ( $un !== '' ) $pturl[ $un ] = $uu;
-	                }
-
-	                $ptrows = max( 5, count( $ptlines ) + 1 );
+	                  function ( $v ) { return $v !== ''; } ) ) );
 	                ?>
 	                <div class="ymkrf-works__ptext">
-	                  <p class="ymkrf-works__ptextttl">関連ページが無い商品</p>
-
-	                  <div class="ymkrf-works__ptrows">
-	                    <div class="ymkrf-works__pthead">
-	                      <span>旧パック<br>✓欄</span><span>商品名</span><span>関連ページのURL（任意）</span>
-	                    </div>
-	                    <?php for ( $i = 0; $i < $ptrows; $i++ ) :
-	                      $pv = isset( $ptlines[ $i ] ) ? $ptlines[ $i ] : '';
-	                      $uv = ( $pv !== '' && isset( $pturl[ $pv ] ) ) ? $pturl[ $pv ] : ''; ?>
-	                      <div class="ymkrf-works__ptrow">
-	                        <label class="ymkrf-works__ptchk">
-	                          <input type="checkbox" name="_ymkrf_ptext_pack[<?php echo $i; ?>]" value="1"
-	                            <?php checked( $pv !== '' && in_array( $pv, $ptpack, true ) ); ?>>
-	                          <span class="screen-reader-text">旧パック商品</span>
-	                        </label>
-	                        <?php /* 何行目かを入力例に書いておくと、
-	                                 「1行に1商品」がひと目で伝わります（2026/09/08） */ ?>
-	                        <input type="text" name="_ymkrf_ptext[<?php echo $i; ?>]"
-	                               value="<?php echo esc_attr( $pv ); ?>"
-	                               placeholder="<?php echo esc_attr(
-	                                 ( $i + 1 ) . 'つめの商品'
-	                                 . ( $i === 0 ? '（例：トクラス　Bbプラス）' : '' ) ); ?>">
-	                        <input type="text" name="_ymkrf_ptext_url[<?php echo $i; ?>]"
-	                               value="<?php echo esc_attr( $uv ); ?>"
-	                               placeholder="<?php echo $i === 0 ? '例：/products/ecocute/' : ''; ?>">
-	                      </div>
-	                    <?php endfor; ?>
-	                  </div>
-
-	                  <p class="ymkrf-works__oldpacknote">
-	                    <b>旧パック</b>にチェックを入れた商品には、ページで
-	                    「※こちらはヤマキシ旧パック商品となります」と出ます。<br>
-	                    <b>関連ページのURL</b>を入れると、その商品がリンクになります。
-	                    このサイトの中のページにしてください
-	                    （例：<code>/products/ecocute/</code>　<code>/products/boiler/</code>）。
-	                  </p>
-
+	                  <textarea name="_ymkrf_ptext_all" id="ymkrf-ptext-all" rows="1" class="ymkrf-works__ptall"
+	                            placeholder="例：雨樋修理（2つ以上あるときは改行）"><?php echo esc_textarea( $ptall ); ?></textarea>
+	                  <script>
+	                  jQuery(function ($) {   /* 書いた行の数に合わせて下に伸ばす */
+	                    var t = document.getElementById('ymkrf-ptext-all');
+	                    if (!t) return;
+	                    function grow() { t.style.height = 'auto'; t.style.height = (t.scrollHeight + 2) + 'px'; }
+	                    $(t).on('input', grow); grow();
+	                  });
+	                  </script>
 	                </div>
 	              <?php endif; ?>
 	            </div>
@@ -2583,6 +2569,246 @@ function ymkrf_works_metabox( $post ) {
 	<?php
 }
 
+/* ============================================================
+   必須の欄の確かめ（2026/12/07 ユーザー「基本、自動で入れる箇所以外は全て必須にして」）
+   必須：案件番号・工事費・工期・完工時期・施工エリア・お客様の頭文字・担当した店舗・営業担当・
+         営業担当からのひとこと・リフォームした箇所（1つ以上／「その他」に書くのでも可）・写真の Before と After
+   必須でない：タイトル・ディスクリプション（自動）、施工中の写真、施工した関連商品（修理などで無いことがあるため）
+   ・「公開」「更新」を押したときだけ確かめます。「下書き保存」は書きかけを残せるように通します。
+   ・足りないと、その欄を赤くして、いちばん上に何が足りないかを出します（ポップアップは出しません）。
+   ・ブラウザのしかけが動かなかったときの控え：保存のときにも確かめ、まだ公開していない記事は「下書き」にもどして知らせます。
+     （すでに公開中の記事は、公開のまま知らせだけ出します。一覧の一括操作・クイック編集は対象外＝取り込んだ施工事例の公開判断をじゃましない）
+   ============================================================ */
+function ymkrf_works_missing( $post_id ) {
+	$miss = array();
+	$m = function ( $k ) use ( $post_id ) { return trim( (string) get_post_meta( $post_id, $k, true ) ); };
+	if ( $m( '_ymkrf_case_no' ) === '' )        $miss[] = '案件番号';
+	if ( $m( '_ymkrf_price' ) === '' )          $miss[] = '工事費';
+	if ( $m( '_ymkrf_period' ) === '' )         $miss[] = '工期';
+	if ( $m( '_ymkrf_done' ) === '' )           $miss[] = '完工時期';
+	if ( ymkrf_works_area_name( $post_id ) === '' ) $miss[] = '施工エリア';
+	if ( $m( '_ymkrf_initial' ) === '' )        $miss[] = 'お客様';
+	if ( $m( '_ymkrf_shop' ) === '' )           $miss[] = '担当した店舗';
+	if ( $m( '_ymkrf_staff' ) === '' )          $miss[] = '営業担当';
+	if ( $m( '_ymkrf_works_comment' ) === '' )  $miss[] = '担当者コメント';
+	$cats = wp_get_object_terms( $post_id, 'ymkrf_works_cat', array( 'fields' => 'ids' ) );
+	if ( is_wp_error( $cats ) || ! $cats )      $miss[] = 'リフォーム箇所';
+	/* 施工した関連商品：商品・給湯器などのチェック・その他関連商品のどれか1つ（2026/12/07 ユーザー「施工した関連商品にも必須マーク付けて」） */
+	if ( $m( '_ymkrf_products' ) === '' && $m( '_ymkrf_catlink' ) === '' && $m( '_ymkrf_product_text' ) === '' ) $miss[] = '施工した関連商品';
+	if ( ! ymkrf_works_photos( $post_id, 'before' ) ) $miss[] = '写真（Before）';
+	if ( ! ymkrf_works_photos( $post_id, 'after' ) )  $miss[] = '写真（After）';
+	return $miss;
+}
+
+/* 公開する前の状態を控えておく（公開中の記事かどうかの見分け） */
+add_action( 'transition_post_status', function ( $new, $old, $post ) {
+	if ( $post->post_type !== 'ymkrf_works' ) return;
+	$GLOBALS['ymkrf_works_prev_status'][ $post->ID ] = $old;
+}, 10, 3 );
+
+add_action( 'save_post_ymkrf_works', function ( $post_id ) {
+	if ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) return;
+	if ( wp_is_post_revision( $post_id ) ) return;
+	if ( ! isset( $_POST['ymkrf_works_nonce'] ) ) return;          /* 編集画面から送られたときだけ */
+	if ( get_post_status( $post_id ) !== 'publish' ) return;
+	$miss = ymkrf_works_missing( $post_id );
+	if ( ! $miss ) return;
+	$prev = isset( $GLOBALS['ymkrf_works_prev_status'][ $post_id ] ) ? $GLOBALS['ymkrf_works_prev_status'][ $post_id ] : '';
+	$GLOBALS['ymkrf_works_need'] = array( 'miss' => $miss, 'draft' => ( $prev !== 'publish' ) );
+	if ( $prev === 'publish' ) return;                             /* 公開中のものは、そのまま（知らせだけ） */
+	static $busy = false;
+	if ( $busy ) return;
+	$busy = true;
+	wp_update_post( array( 'ID' => $post_id, 'post_status' => 'draft' ) );
+	$busy = false;
+}, 99 );
+
+add_filter( 'redirect_post_location', function ( $loc, $post_id ) {
+	if ( empty( $GLOBALS['ymkrf_works_need'] ) || get_post_type( $post_id ) !== 'ymkrf_works' ) return $loc;
+	$n = $GLOBALS['ymkrf_works_need'];
+	$loc = add_query_arg( array( 'ymkrf_works_need' => rawurlencode( implode( '／', $n['miss'] ) ), 'ymkrf_works_nd' => $n['draft'] ? 1 : 0 ), $loc );
+	if ( $n['draft'] ) $loc = add_query_arg( 'message', 10, $loc );   /* 「下書きを更新しました」 */
+	return $loc;
+}, 10, 2 );
+
+add_action( 'admin_notices', function () {
+	$s = get_current_screen();
+	if ( ! $s || $s->post_type !== 'ymkrf_works' || empty( $_GET['ymkrf_works_need'] ) ) return;
+	$list = sanitize_text_field( rawurldecode( wp_unslash( $_GET['ymkrf_works_need'] ) ) );
+	$dr   = ! empty( $_GET['ymkrf_works_nd'] );
+	echo '<div class="notice notice-error"><p><b>' . ( $dr ? 'まだ公開していません（下書きで保存しました）。' : '保存しましたが、入っていない必須の欄があります。' )
+	   . '</b><br>入れてください：' . esc_html( $list ) . '</p></div>';
+} );
+
+/* 画面の確かめ（公開・更新を押したとき） */
+$ymkrf_works_req_js = function () {
+	$s = get_current_screen();
+	if ( ! $s || $s->post_type !== 'ymkrf_works' ) return;
+	?>
+	<style>
+	  .ymkrf-works__table tr.is-missing th{color:#d63638}
+	  .ymkrf-works__table tr.is-missing td input[type=text],
+	  .ymkrf-works__table tr.is-missing td textarea,
+	  .ymkrf-works__table tr.is-missing td select,
+	  .ymkrf-works__table tr.is-missing .ymkrf-pick__btn,
+	  .ymkrf-works__table tr.is-missing .ymkrf-works__parts,
+	  .ymkrf-works__table tr.is-missing .ymkrf-works__pgroups,
+	  .ymkrf-works__table tr.is-missing .ymkrf-photos{outline:2px solid #d63638;outline-offset:2px}
+	  #ymkrf-req-box{margin:0 0 12px;padding:10px 14px;border-left:4px solid #d63638;background:#fcf0f1;font-size:13px;line-height:1.8}
+	</style>
+	<script>
+	jQuery(function ($) {
+	  var $tbl = $('.ymkrf-works__table');
+	  if (!$tbl.length) return;
+	  function row(sel) { return $(sel).first().closest('tr'); }
+	  function val(sel) { return $.trim(String($(sel).first().val() || '')); }
+	  function check() {
+	    var miss = [];
+	    function need(ok, label, $tr) { if (!ok) { miss.push(label); $tr.addClass('is-missing'); } else { $tr.removeClass('is-missing'); } }
+	    $tbl.find('tr').removeClass('is-missing');
+	    need(val('[name=_ymkrf_case_no]') !== '', '案件番号', row('[name=_ymkrf_case_no]'));
+	    need(val('[name=_ymkrf_price]') !== '', '工事費', row('[name=_ymkrf_price]'));
+	    need(val('[name=_ymkrf_period]') !== '', '工期', row('[name=_ymkrf_period]'));
+	    need(val('[name=_ymkrf_done]') !== '', '完工時期', row('[name=_ymkrf_done]'));
+	    var a = val('#ymkrf-area-sel');
+	    need(a !== '', '施工エリア', row('#ymkrf-area-sel'));   /* 「その他のエリア」は、保存のときの確かめにまかせる */
+	    need(val('[name=_ymkrf_initial]') !== '', 'お客様', row('[name=_ymkrf_initial]'));
+	    need(val('#ymkrf-shop-sel') !== '', '担当した店舗', row('#ymkrf-shop-sel'));
+	    need(val('#ymkrf-staff-val') !== '', '営業担当', row('#ymkrf-staff-val'));
+	    need(val('[name=_ymkrf_works_comment]') !== '', '担当者コメント', row('[name=_ymkrf_works_comment]'));
+	    need($('[name="ymkrf_works_cat[]"]:checked').length > 0 || val('#ymkrf-other-in') !== '', 'リフォーム箇所', row('[name="ymkrf_works_cat[]"]'));
+	    need($('[name="_ymkrf_products[]"]:checked').length > 0 || $('[name="_ymkrf_catlink[]"]:checked').length > 0 || val('#ymkrf-ptext-all') !== '',
+	         '施工した関連商品', row('.ymkrf-works__pgroups'));
+	    var $ph = row('.ymkrf-photos');
+	    var bOk = val('[name=_ymkrf_before_imgs]') !== '', aOk = val('[name=_ymkrf_after_imgs]') !== '';
+	    if (!bOk) miss.push('写真（Before）');
+	    if (!aOk) miss.push('写真（After）');
+	    $ph.toggleClass('is-missing', !(bOk && aOk));
+	    return miss;
+	  }
+	  $('#publish').on('click', function (e) {
+	    var miss = check();
+	    $('#ymkrf-req-box').remove();
+	    if (!miss.length) return;
+	    e.preventDefault();
+	    e.stopImmediatePropagation();
+	    $tbl.before('<div id="ymkrf-req-box"><b>まだ公開できません。赤い欄を入れてください。</b><br>' +
+	      $('<div>').text(miss.join('／')).html() + '<br><span style="color:#646970">書きかけは「下書きとして保存」で残せます。</span></div>');
+	    var $first = $tbl.find('tr.is-missing').first();
+	    $('html, body').animate({ scrollTop: ($first.length ? $first : $('#ymkrf-req-box')).offset().top - 120 }, 200);
+	  });
+	  /* 入れたら赤をはずす */
+	  $tbl.on('input change', 'input, textarea, select', function () { if ($('#ymkrf-req-box').length) check(); });
+	});
+	</script>
+	<?php
+};
+add_action( 'admin_footer-post.php', $ymkrf_works_req_js );
+add_action( 'admin_footer-post-new.php', $ymkrf_works_req_js );
+
+/* 写真をえらぶ窓のしぼり込み（施工事例の画面から開いたときだけ。2026/12/07）
+   出すのは「この施工事例から入れた写真」と「この施工事例の写真の欄にすでに入っている写真」だけ。
+   ほかの写真（商品・お客様の声など）は見えないので、まちがって触ることがありません。
+   WordPress は知らない項目を先に捨てるため、$_REQUEST['query'] から読みます */
+add_filter( 'ajax_query_attachments_args', function ( $q ) {
+	$ctx = isset( $_REQUEST['query']['ymkrf_works_ctx'] ) ? (int) $_REQUEST['query']['ymkrf_works_ctx'] : 0;   /* phpcs:ignore */
+	if ( $ctx <= 0 || get_post_type( $ctx ) !== 'ymkrf_works' || ! current_user_can( 'edit_post', $ctx ) ) return $q;
+	$ids = get_posts( array( 'post_type' => 'attachment', 'post_status' => 'inherit', 'post_parent' => $ctx,
+		'posts_per_page' => -1, 'fields' => 'ids' ) );
+	foreach ( array_keys( ymkrf_works_photo_keys() ) as $w ) $ids = array_merge( $ids, (array) ymkrf_works_photos( $ctx, $w ) );
+	$th = (int) get_post_thumbnail_id( $ctx );
+	if ( $th ) $ids[] = $th;
+	$ids = array_values( array_unique( array_filter( array_map( 'intval', $ids ) ) ) );
+	$q['post__in'] = $ids ? $ids : array( 0 );
+	unset( $q['post_parent'] );
+	return $q;
+}, 20 );
+
+/* ディスクリプションの枠は、はじめは閉じておく（2026/12/07 ユーザー「ディスクリプションはデフォルトで閉じておいて」）。
+   自動で入るので、ふだんは開かなくてよい。見出しを押せば開いて直せます（開くたびの状態は覚えず、次に開いた画面ではまた閉じた形） */
+add_filter( 'postbox_classes_ymkrf_works_postexcerpt', function ( $classes ) {
+	if ( ! in_array( 'closed', (array) $classes, true ) ) $classes[] = 'closed';
+	return $classes;
+} );
+
+/* 入力画面をスマホ・PCどちらでも見やすく（2026/12/07 ユーザー「モバイルからもPCからも見えやすくレスポンシブにならない？」）
+   ・PC：左の見出しの幅を決めて、右の欄がはみ出さないように（見出しが1文字ずつ縦に折れていたのを直す）
+   ・スマホ（782px以下）：見出しを欄の上に。欄は横いっぱい。箇所の札は2列で押しやすく。文字は16px（iPhoneで勝手に拡大しない） */
+add_action( 'admin_head', function () {
+	$s = get_current_screen();
+	if ( ! $s || $s->post_type !== 'ymkrf_works' || $s->base !== 'post' ) return;
+	echo '<style>
+	  .ymkrf-works__table{table-layout:fixed;width:100%}
+	  .ymkrf-works__table th{width:150px;overflow-wrap:anywhere}
+	  .ymkrf-works__table td{min-width:0}
+	  .ymkrf-works__table td .regular-text,
+	  .ymkrf-works__table td select{max-width:100%}
+	  .ymkrf-works__parts{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
+	  @media (max-width:782px){
+	    .ymkrf-works__table,.ymkrf-works__table tbody,.ymkrf-works__table tr,
+	    .ymkrf-works__table th,.ymkrf-works__table td{display:block;width:auto}
+	    .ymkrf-works__table th{padding:16px 0 6px;font-size:14px}
+	    .ymkrf-works__table td{padding:0 0 10px}
+	    .ymkrf-works__table td input[type=text]:not(.small-text):not(.ymkrf-works__other-in),
+	    .ymkrf-works__table td textarea,
+	    .ymkrf-works__table td select{width:100%;max-width:100%;font-size:16px}
+	    .ymkrf-works__table td input.small-text{font-size:16px}
+	    .ymkrf-works__parts{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 8px}
+	    .ymkrf-works__parts label{padding:10px 8px;font-size:14px;grid-template-columns:30px minmax(0,1fr)}
+	    .ymkrf-works__prods label{grid-template-columns:30px minmax(0,1fr)}
+	    .ymkrf-works__parts label.ymkrf-works__parts-other{grid-column:1 / -1 !important}
+	    .ymkrf-works__parts .ymkrf-works__other-in{height:32px;font-size:16px}
+	    .ymkrf-works__pgroup{padding:10px}
+	    .ymkrf-works__pgroup--one{padding:6px 10px}
+	    .ymkrf-pick,.ymkrf-pick__btn{display:block;width:100%;min-width:0}
+	    .ymkrf-photos{gap:12px}
+	    #ymkrf-title-auto{font-size:12px}
+	  }
+	  /* 写真をえらぶ窓（施工事例の画面だけ）：保存先の欄・右側の設定・削除や編集のリンクを出さない（2026/12/07） */
+	  .post-type-ymkrf_works .media-modal .ymkrf-dest-bar,
+	  .post-type-ymkrf_works .media-modal .compat-field-ymkrf_dest,
+	  .post-type-ymkrf_works .media-modal .attachment-details .settings,
+	  .post-type-ymkrf_works .media-modal .attachment-details .attachment-compat,
+	  .post-type-ymkrf_works .media-modal .attachment-details .delete-attachment,
+	  .post-type-ymkrf_works .media-modal .attachment-details .trash-attachment,
+	  .post-type-ymkrf_works .media-modal .attachment-details .edit-attachment,
+	  .post-type-ymkrf_works .media-modal .attachment-details .view-attachment,
+	  .post-type-ymkrf_works .media-modal .attachment-details .copy-to-clipboard-container,
+	  .post-type-ymkrf_works .media-modal .attachment-details .attachment-info + .setting,
+	  .post-type-ymkrf_works .media-modal .media-frame-menu-heading,
+	  .post-type-ymkrf_works .media-modal .media-frame-menu{display:none !important}
+	  .post-type-ymkrf_works .media-modal .media-frame-title,
+	  .post-type-ymkrf_works .media-modal .media-frame-router,
+	  .post-type-ymkrf_works .media-modal .media-frame-content,
+	  .post-type-ymkrf_works .media-modal .media-frame-toolbar{left:0}
+	  /* スマホ：窓を画面いっぱいに。右の詳しい欄は出さず、写真を広く */
+	  @media (max-width:782px){
+	    .post-type-ymkrf_works .media-modal{top:0;left:0;right:0;bottom:0}
+	    /* 右の欄は、アップロード中・エラーの知らせだけを下に小さく出す（くわしい欄は出さない） */
+	    .post-type-ymkrf_works .media-modal .media-sidebar{top:auto !important;bottom:64px !important;left:0 !important;right:0 !important;width:auto !important;
+	      max-height:30%;padding:8px 12px !important;border-top:1px solid #dcdcde;box-shadow:0 -2px 6px rgba(0,0,0,.06)}
+	    .post-type-ymkrf_works .media-modal .media-sidebar .attachment-details{display:none !important}
+	    .post-type-ymkrf_works .media-modal .media-sidebar:not(:has(.media-uploader-status:not([style*="display: none"]))):not(:has(.upload-errors li)){display:none !important}
+	    .post-type-ymkrf_works .media-modal .attachments-browser .attachments,
+	    .post-type-ymkrf_works .media-modal .attachments-browser .uploader-inline,
+	    .post-type-ymkrf_works .media-modal .attachments-browser .media-toolbar{right:0 !important}
+	    .post-type-ymkrf_works .media-modal .media-toolbar-primary .button{width:100%;height:44px;font-size:16px}
+	    .post-type-ymkrf_works .media-modal .media-toolbar-primary{float:none;width:100%}
+	    .post-type-ymkrf_works .media-modal .media-toolbar-secondary{display:none}
+	    .post-type-ymkrf_works .ymkrf-photo__btns .button{width:100%;height:44px;font-size:15px}
+	  }
+
+	  /* スマホ・タブレットでは「公開」「編集した人の記録」など右の列を、いちばん下へ（2026/12/07 ユーザー指示）。
+	     WordPressは850px以下で1列になり、右の列が入力欄より上に来るため */
+	  @media (max-width:850px){
+	    #post-body.columns-2{display:flex;flex-direction:column}
+	    #post-body.columns-2 #post-body-content{order:1}
+	    #post-body.columns-2 #postbox-container-2{order:2}
+	    #post-body.columns-2 #postbox-container-1{order:3;margin-top:8px}
+	  }
+	</style>';
+}, 20 );
+
 /* 入力画面の見た目 */
 add_action( 'admin_head', function () {
 	$s = get_current_screen();
@@ -2590,6 +2816,7 @@ add_action( 'admin_head', function () {
 	echo '<style>
 	  .ymkrf-works__table th{width:190px}
 	  .ymkrf-works__oldpacknote{margin:6px 0 0;font-size:12px;color:#787c82;line-height:1.7}
+	  .ymkrf-works__ptall{width:100%;max-width:520px;min-height:34px;padding:6px 10px;line-height:20px;font-size:14px;resize:vertical;overflow:hidden;box-sizing:border-box}
 
 	  /* リフォームした箇所 */
 	  .ymkrf-works__parts{
@@ -2600,6 +2827,18 @@ add_action( 'admin_head', function () {
 	    padding:6px 10px;border:1px solid #dcdcde;border-radius:6px;background:#fff}
 	  .ymkrf-works__parts label:hover{border-color:#fe3301}
 	  .ymkrf-works__parts input{margin:0}
+	  /* リフォームした箇所の「その他」（チェックの代わりに入力欄。2026/12/07） */
+	  .ymkrf-works__parts label.ymkrf-works__parts-other{grid-template-columns:auto minmax(0,1fr);gap:8px;cursor:text}
+	  .ymkrf-works__parts .ymkrf-works__other-in{width:100%;min-width:0;margin:0;padding:0 6px;height:24px;line-height:22px;font-size:13px;border:1px solid #dcdcde;border-radius:4px}
+	  .ymkrf-works__parts .ymkrf-works__other-in:focus{border-color:#fe3301;box-shadow:0 0 0 1px #fe3301;outline:0}
+	  /* その他のリフォーム箇所（上の箇所の札と同じくらいの大きさ。長く書くと横に伸びる）（2026/12/07）※いまは使っていない */
+	  .ymkrf-works__others{display:flex;flex-wrap:wrap;gap:6px 14px;max-width:940px}
+	  .ymkrf-works__others .ymkrf-works__other{
+	    width:210px;min-width:210px;max-width:100%;box-sizing:border-box;margin:0;
+	    padding:6px 10px;border:1px solid #dcdcde;border-radius:6px;background:#fff;
+	    font-size:14px;line-height:20px;min-height:34px}
+	  .ymkrf-works__others .ymkrf-works__other:hover{border-color:#fe3301}
+	  .ymkrf-works__others .ymkrf-works__other:focus{border-color:#fe3301;box-shadow:0 0 0 1px #fe3301;outline:0}
 
 	  /* 使った商品 */
 	  /* 中で縦にスクロールさせず、そのまま全部出します（2026/09/08 ユーザー指示） */
@@ -2680,6 +2919,9 @@ add_action( 'admin_head', function () {
 	  .ymkrf-photo__ttl{
 	    margin:0 0 8px;font-size:13px;font-weight:700;color:#1d2327;
 	    display:flex;align-items:center;gap:8px}
+	  /* Before・After の見出しは青（2026/12/07 ユーザー「Before（施工前）とAfter（施工後）の字を青くして」） */
+	  .ymkrf-photo[data-which="before"] .ymkrf-photo__ttl,
+	  .ymkrf-photo[data-which="after"] .ymkrf-photo__ttl{color:#2271b1}
 	  .ymkrf-photo__count{
 	    font-size:11px;font-weight:700;color:#646970;background:#f0f0f1;
 	    border-radius:999px;padding:1px 8px}
@@ -2764,25 +3006,47 @@ add_action( 'admin_head', function () {
 /* 「抜粋」の欄に、この現場ならではの説明を出します。
    WordPressのそのままの文だと、何を書く欄か分かりにくいためです。
    （2026/09/08 ユーザー「抜粋って何を入れるの？」） */
-add_action( 'admin_footer-post.php', function () {
+/* 2026/12/07 ユーザー「営業担当がめんどくさくない設定に」「ディスクリプションの横に（自動）という言葉を追加してグレーにして、
+   新規入力しなくてよいと分かるようにして。でも後から修正できるようにして」
+   → 見出しに灰色の（自動）。入力しなくてよいことを説明。保存すると自動で入り（下の save_post_ymkrf_works）、あとから書きかえられます */
+$ymkrf_works_excerpt_help = function () {
 	$s = get_current_screen();
 	if ( ! $s || $s->post_type !== 'ymkrf_works' ) return;
 	?>
+	<style>.ymkrf-auto{color:#8c8f94;font-weight:400;margin-left:4px}</style>
 	<script>
 	jQuery(function ($) {
 		var $box = $('#postexcerpt');
 		if (!$box.length) return;
+		var $h = $box.find('.hndle, h2').first();
+		/* 見出しは左右に広がる並びなので、文字と（自動）を1つにまとめて、すぐ横に出します */
+		if ($h.length && !$h.find('.ymkrf-auto').length) {
+			$h.html($('<span>').text($.trim($h.text())).append('<span class="ymkrf-auto">（自動）</span>'));
+		}
 		$box.find('.inside p').html(
-			'<b>Googleの検索結果に出る説明文</b>です（青いリンクの下に出る2行）。<br>' +
-			'この現場ならではの見どころを、<b>40〜80文字</b>くらいで書いてください。<br>' +
-			'空のままでも大丈夫です。そのときは本文の頭から90文字が自動で使われます。'
+			'<b>入力しなくて大丈夫です。</b>保存すると、工事の内容などから自動で入ります。<br>' +
+			'直したいときだけ、ここを書きかえてください（書きかえた文はそのまま使われます）。<br>' +
+			'<span style="color:#8c8f94">Googleの検索結果で、青いリンクの下に出る説明文です。</span>'
 		);
-		$box.find('#excerpt').attr('placeholder',
-			'例：築24年のキッチンを対面のI型に。袖壁を撤去して、キッチンからリビングまで見渡せるようにしました。');
+		$box.find('#excerpt').attr('placeholder', '空のままでOK（保存すると自動で入ります）');
+
+		/* 題名も同じく自動（2026/12/07 ユーザー「タイトルも、ディスクリプションと同じく自動で入りますと入れて」）
+		   保存すると、箇所・エリア・お客様・金額・工期から自動で付きます（下の save_post_ymkrf_works）。手で書きかえた題名はそのまま */
+		$('#title-prompt-text').text('空のままでOK（自動で入ります）')   /* 文字が大きくはみ出していたので短く・小さく（2026/12/07） */
+			.css({ fontSize: '15px', lineHeight: '1.4', padding: '10px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 'calc(100% - 20px)', boxSizing: 'border-box' });
+		if (!$('#ymkrf-title-auto').length) {
+			$('#titlewrap').after(
+				'<p id="ymkrf-title-auto" class="description" style="margin:6px 2px 0">' +
+				'<span class="ymkrf-auto" style="margin-left:0">タイトル（自動）</span>　' +
+				'<b>入力しなくて大丈夫です。</b>保存すると自動で入ります。直したいときだけ書きかえてください（書きかえた題名はそのまま使われます）。</p>'
+			);
+		}
 	});
 	</script>
 	<?php
-} );
+};
+add_action( 'admin_footer-post.php', $ymkrf_works_excerpt_help );
+add_action( 'admin_footer-post-new.php', $ymkrf_works_excerpt_help );
 
 
 /* 写真えらび／営業担当のしぼり込み */
@@ -2924,8 +3188,24 @@ add_action( 'admin_footer', function () {
 				return;
 			}
 			if (!frames[dom]) {
-				frames[dom] = wp.media({ title: ttl, library: { type: 'image' }, multiple: 'add',
-					button: { text: 'この写真をつかう' } });
+				/* 2026/12/07 ユーザー「施工事例からメディア登録する際は必須で保存先は施工事例なので、他は見えないようにできない？
+				   色々触られると壊れそうで怖い」→ この窓では「この施工事例の写真」だけを出し、保存先は施工事例に固定。
+				   右側の「保存先」「完全に削除する」「編集」などの欄・リンクも出さない（下の CSS） */
+				var PID = (wp.media.view.settings.post && wp.media.view.settings.post.id) || 0;
+				frames[dom] = wp.media({ title: ttl, library: { type: 'image', ymkrf_works_ctx: PID },
+					multiple: 'add', button: { text: 'この写真を登録する' } });
+				frames[dom].on('open', function () {
+					window.ymkrfDest = 'works';                       /* 保存先は施工事例に固定 */
+					$('select[name="ymkrf_dest_pick"]').val('works');
+					/* 「登録」なので、はじめは「ファイルをアップロード」の画面で開く（2026/12/07）。
+					   入れ終わると、入れた写真がえらばれた状態の一覧に切りかわる → 「この写真を登録する」 */
+					try { frames[dom].content.mode('upload'); } catch (e) {}
+					/* ★入れた写真が一覧に出ない（「項目は見つかりませんでした」）を直す（2026/12/07）
+					   一覧を「この施工事例の写真」にしぼる独自の条件を付けたため、WordPress が
+					   アップロードした写真を一覧へ足すしくみ（wp.Uploader.queue の見はり）を止めていた → 自分で見はる */
+					var lib = frames[dom].state().get('library');
+					if (lib && !lib._ymkrfObs && wp.Uploader && wp.Uploader.queue) { lib.observe(wp.Uploader.queue); lib._ymkrfObs = true; }
+				});
 				frames[dom].on('select', function () {
 					var got = frames[dom].state().get('selection').toJSON();
 					var a   = window.ymkrfPhotos[dom];
@@ -3076,14 +3356,7 @@ add_action( 'admin_footer', function () {
 			/* 営業担当は必須です。えらんでいないと公開できません。
 			   （下書き保存は、書きかけを残せるように通します）
 			   退職された方のぶんは「お店が担当」をえらべば通ります。 */
-			$('#publish').on('click', function (e) {
-				if (byId($val.val())) return;
-				e.preventDefault();
-				window.alert('営業担当をえらんでください。\n退職された方のときは、いちばん下の「お店が担当」からお店をえらべます。');
-				$('html, body').animate({ scrollTop: $pick.offset().top - 120 }, 200);
-				$btn.trigger('focus');
-				open();
-			});
+			/* ★2026/12/07 から、必須の確かめは下の「必須の欄の確かめ」にまとめました（営業担当もふくむ） */
 		}
 	});
 	</script>
@@ -3110,7 +3383,12 @@ add_action( 'save_post_ymkrf_works', function ( $post_id ) {
 	}
 
 	/* おこなった工事（1行に1つ） */
-	if ( isset( $_POST['_ymkrf_work_items'] ) ) {
+	/* リフォームした箇所の「その他」の入力欄（2026/12/07）。「、」区切り → 1行1項目でしまう */
+	if ( isset( $_POST['_ymkrf_work_items_one'] ) ) {
+		$one = preg_split( '/[、,，\r\n]+/u', (string) wp_unslash( $_POST['_ymkrf_work_items_one'] ) );
+		update_post_meta( $post_id, '_ymkrf_work_items', ymkrf_works_items_clean( implode( "\n", (array) $one ) ) );
+	}
+	if ( ! isset( $_POST['_ymkrf_work_items_one'] ) && isset( $_POST['_ymkrf_work_items'] ) ) {
 		update_post_meta( $post_id, '_ymkrf_work_items',
 			ymkrf_works_items_clean( wp_unslash( $_POST['_ymkrf_work_items'] ) ) );
 	}
@@ -3135,9 +3413,36 @@ add_action( 'save_post_ymkrf_works', function ( $post_id ) {
 			sanitize_textarea_field( wp_unslash( $_POST['_ymkrf_works_comment'] ) ) );
 	}
 
+	/* その他関連商品（欄1つ・1行に1商品。2026/12/07）。
+	   旧パックの印・関連ページのURLは画面から外したので、同じ商品名のものは今の値を引きつぎます（消しません） */
+	if ( isset( $_POST['_ymkrf_ptext_all'] ) ) {
+		$oldpack = array_values( array_filter( array_map( 'trim', preg_split( '/\R/u', (string) get_post_meta( $post_id, '_ymkrf_ptext_pack', true ) ) ), 'strlen' ) );
+		$oldurl  = array();
+		foreach ( preg_split( '/\R/u', (string) get_post_meta( $post_id, '_ymkrf_ptext_url', true ) ) as $u ) {
+			$u = trim( $u );
+			if ( $u === '' || strpos( $u, '|' ) === false ) continue;
+			list( $un, $uu ) = array_map( 'trim', explode( '|', $u, 2 ) );
+			if ( $un !== '' && $uu !== '' ) $oldurl[ $un ] = $uu;
+		}
+		$lines = array(); $packs = array(); $urls = array();
+		foreach ( preg_split( '/\R/u', (string) wp_unslash( $_POST['_ymkrf_ptext_all'] ) ) as $v ) {
+			$v = trim( sanitize_text_field( $v ) );
+			if ( $v === '' || in_array( $v, $lines, true ) ) continue;
+			$lines[] = $v;
+			if ( in_array( $v, $oldpack, true ) ) $packs[] = $v;
+			if ( isset( $oldurl[ $v ] ) )         $urls[]  = $v . '|' . $oldurl[ $v ];
+		}
+		update_post_meta( $post_id, '_ymkrf_product_text', implode( "\n", $lines ) );
+		if ( $packs ) update_post_meta( $post_id, '_ymkrf_ptext_pack', implode( "\n", $packs ) );
+		else          delete_post_meta( $post_id, '_ymkrf_ptext_pack' );
+		if ( $urls )  update_post_meta( $post_id, '_ymkrf_ptext_url', implode( "\n", $urls ) );
+		else          delete_post_meta( $post_id, '_ymkrf_ptext_url' );
+	}
+
 	/* ページが無い商品（1行に1商品）と、旧パックの印、関連ページのURL。
-	   空の行はとばして、上から詰めて入れなおします。（2026/09/08） */
-	if ( isset( $_POST['_ymkrf_ptext'] ) ) {
+	   空の行はとばして、上から詰めて入れなおします。（2026/09/08）
+	   ※いまの画面には無い欄（上の _ymkrf_ptext_all になった）。取り込みなど、ほかから送られたとき用に残しています */
+	if ( ! isset( $_POST['_ymkrf_ptext_all'] ) && isset( $_POST['_ymkrf_ptext'] ) ) {
 		$ptin  = (array) wp_unslash( $_POST['_ymkrf_ptext'] );
 		$ptck  = isset( $_POST['_ymkrf_ptext_pack'] ) ? (array) $_POST['_ymkrf_ptext_pack'] : array();
 		$ptu   = isset( $_POST['_ymkrf_ptext_url'] ) ? (array) wp_unslash( $_POST['_ymkrf_ptext_url'] ) : array();

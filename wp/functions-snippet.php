@@ -65,7 +65,7 @@ function ymkrf_crumb_ld( $crumbs ) {
 }
 endif;
 
-if ( ! defined( 'YMKRF_VER' ) ) define( 'YMKRF_VER', '5.8.8' );   // ファイル更新時はここを上げるとキャッシュが切れます
+if ( ! defined( 'YMKRF_VER' ) ) define( 'YMKRF_VER', '5.8.9' );   // ファイル更新時はここを上げるとキャッシュが切れます
 
 /* ============================================================
    1. CSS / JS の読み込み
@@ -1692,3 +1692,21 @@ function ymkrf_group_sites( $lead = 'ヤマキシのほかのサイト', $use_lo
 	<?php
 }
 endif;
+
+/* ============================================================
+   ダッシュボードの一覧の「プレビュー」は新しいタブで開く
+   （2026/12/07 ユーザー「ダッシュボードのプレビューは新規タブで開いてほしい」）
+   投稿・固定ページ・商品・施工事例・お客様の声・コラムなど、すべての一覧に効きます。
+   ※編集画面の「プレビュー」ボタンは、もともと別のタブで開きます。
+   ============================================================ */
+function ymkrf_admin_preview_newtab( $actions ) {
+	foreach ( $actions as $k => $html ) {
+		if ( ! is_string( $html ) ) continue;
+		if ( $k !== 'preview' && strpos( $html, 'preview=true' ) === false ) continue;
+		if ( stripos( $html, 'target=' ) !== false ) continue;
+		$actions[ $k ] = preg_replace( '/<a\s/i', '<a target="_blank" rel="noopener" ', $html, 1 );
+	}
+	return $actions;
+}
+add_filter( 'post_row_actions', 'ymkrf_admin_preview_newtab', 99 );
+add_filter( 'page_row_actions', 'ymkrf_admin_preview_newtab', 99 );

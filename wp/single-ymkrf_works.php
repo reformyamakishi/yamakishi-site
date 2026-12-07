@@ -84,7 +84,7 @@ if ( function_exists( 'ymkrf_crumb_ld' ) ) {
       </p>
     <?php endif; ?>
     <?php if ( $ymkrf_wseo ) : /* 頭に「施工事例」のオレンジの札（2026/12/04） */ ?>
-    <h1 class="p-pagehead__title"><span class="p-work__kind">施工事例</span><?php echo esc_html( ymkrf_works_seo_heading( $id ) ); ?></h1>
+    <h1 class="p-pagehead__title"><span class="p-work__kind">施工事例</span><?php echo ymkrf_works_seo_heading_html( $id ); /* 中で esc_html 済み */ ?></h1>
     <?php else : ?>
     <h1 class="p-pagehead__title"><?php echo esc_html( ymkrf_works_h1( $id ) ); ?></h1>
     <?php endif; ?>

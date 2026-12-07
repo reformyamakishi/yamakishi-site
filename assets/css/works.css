@@ -298,3 +298,31 @@
 /* 「こちらの施工事例」の表の 施工エリア・担当した店舗 のリンク（2026/12/04） */
 .p-work__speclink{ color:var(--brand-dark); font-weight:700; text-decoration:underline; text-underline-offset:3px; }
 .p-work__speclink:hover{ text-decoration:none; }
+
+/* ==========================================================================
+   スマホの見え方（2026/12/07 ユーザー「モバイルから見たらひどくない？」）
+   -------------------------------------------------------------------------- */
+/* 見出し：言葉の途中で切れないよう、「｜」の区切りごとにまとめる */
+.p-work__seg{ display:inline-block; }
+.p-work__sep{ color:var(--ink-sub); font-weight:400; margin:0 .1em; }
+@media (max-width:600px){
+  .p-pagehead__title .p-work__kind{ display:table; margin:0 auto 8px; font-size:13px; padding:4px 14px; }
+  .p-pagehead__title .p-work__seg + .p-work__sep{ display:none; }   /* 2行・3行に分かれるときは区切りの線を出さない */
+  .p-pagehead__title .p-work__seg{ display:block; line-height:1.4; }
+  .p-pagehead__title{ font-size:clamp(22px,6.4vw,28px); }
+}
+/* 担当者の札：スマホではひとことを札の横はばいっぱいに（顔写真の下の空きをなくす） */
+@media (max-width:600px){
+  .single-ymkrf_works .p-staffcard{
+    display:grid; grid-template-columns:64px minmax(0,1fr); column-gap:14px; align-items:center;
+  }
+  .single-ymkrf_works .p-staffcard__face{ grid-row:1 / span 2; }
+  .single-ymkrf_works .p-staffcard__txt{ display:contents; }
+  .single-ymkrf_works .p-staffcard__meta{ grid-column:2; align-self:end; }
+  .single-ymkrf_works .p-staffcard__name{ grid-column:2; align-self:start; justify-self:start; }
+  .single-ymkrf_works .p-staffcard__word{ grid-column:1 / -1; margin-top:12px; font-weight:500; }
+}
+/* いちばん下のご相談ボタン：スマホでは高さをおさえる（お客様の声のページと同じ） */
+@media (max-width:600px){
+  .single-ymkrf_works .p-pagecta .c-cta{ min-height:0; padding:12px 14px; }
+}

@@ -76,6 +76,16 @@ function ymkrf_works_seo_heading( $post_id ) {
 	), function ( $v ) { return $v !== ''; } ) ) );
 }
 
+/** 見出し（h1）のHTML：区切り「｜」ごとに改行してよい場所にする（スマホで「エコキュー／ト交換」のように切れないように。2026/12/07） */
+function ymkrf_works_seo_heading_html( $post_id ) {
+	$area = ymkrf_works_area_name( $post_id );
+	$segs = array_values( array_filter( array( $area, ymkrf_works_seo_work( $post_id ), ymkrf_works_seo_tail( $post_id ) ),
+		function ( $v ) { return $v !== ''; } ) );
+	$out = array();
+	foreach ( $segs as $sg ) $out[] = '<span class="p-work__seg">' . esc_html( $sg ) . '</span>';
+	return implode( '<span class="p-work__sep">｜</span>', $out );
+}
+
 /** ページの題名（title）：「施工事例｜白山市｜エコキュート交換｜約51万円・工期半日」（見出しと同じ言葉） */
 function ymkrf_works_seo_doc_title( $post_id ) {
 	return '施工事例｜' . ymkrf_works_seo_heading( $post_id );
