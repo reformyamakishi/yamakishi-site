@@ -16,6 +16,8 @@
  *
  *   URL  … 分類 ＋ 商品名（英数字）　例： /products/kitchen-rakuera/
  *           コンロ・IHだけは、あいだに「ガスかIHか」が入ります
+ *           換気扇・レンジフードは、あいだにメーカー名、うしろに品番（2026/12/09）
+ *           　　例： /products/ventilation-panasonic-fy-6hzc4-s/
  *           　　例： /products/cooktop-gas-n3wv6m/　/products/cooktop-ih-kz-k33xst/
  *           ・商品名に英字があれば、それを使います（V-style → v-style）
  *           ・無ければカタカナをローマ字にします（オフローラ → ofurora）
@@ -254,6 +256,18 @@ function ymkrf_slug_guess( $post_id ) {
 		elseif ( strpos( $kind, 'IH' ) !== false )    $mid = 'ih';
 	}
 
+	/* 換気扇・レンジフードは、分類と品番のあいだにメーカー名（英字）を入れます
+	   （2026/12/09 ユーザー「URL ventilation-メーカー名-品番 にして」。例：/products/ventilation-panasonic-fy-6hzc4-s/）。
+	   品番は「品番」の欄（_ymkrf_model）。無いときは上のきまり（商品名）で作ります */
+	if ( $cat === 'ventilation' ) {
+		$mk = wp_get_object_terms( $post_id, 'ymkrf_maker', array( 'fields' => 'slugs' ) );
+		if ( ! is_wp_error( $mk ) && $mk ) {
+			$mid = preg_replace( '/[^a-z0-9]+/', '-', strtolower( (string) $mk[0] ) );
+			$mid = trim( (string) $mid, '-' );
+			if ( $mid !== '' && strpos( $base, $mid . '-' ) === 0 ) $base = substr( $base, strlen( $mid ) + 1 );   /* 二重にしない */
+		}
+	}
+
 	$slug = ( $cat !== '' ? $cat . '-' : '' ) . ( $mid !== '' ? $mid . '-' : '' ) . $base;
 
 	return array( 'slug' => $slug, 'check' => $check );
@@ -409,7 +423,12 @@ function ymkrf_slug_box( $post ) {
 	  <p style="margin:0 0 8px">
 	    <label style="font-size:13.5px">
 	      <input type="checkbox" name="ymkrf_slug_auto" value="1" <?php checked( $auto ); ?>>
-	      自動でつくる（分類＋商品名の英数字）
+	      <?php /* 分類ごとのURLのきまりを書く（2026/12/09 ユーザー「分類＋メーカー名＋品番です」） */
+	      $ymkrf_rule = '分類＋商品名の英数字';
+	      $ymkrf_c    = function_exists( 'ymkrf_product_current_cat' ) ? ymkrf_product_current_cat( $post->ID ) : '';
+	      if ( $ymkrf_c === 'ventilation' ) $ymkrf_rule = '分類＋メーカー名＋品番';
+	      elseif ( $ymkrf_c === 'cooktop' ) $ymkrf_rule = '分類＋ガスかIH＋型番'; ?>
+	      自動でつくる（<?php echo esc_html( $ymkrf_rule ); ?>）
 	    </label>
 	  </p>
 

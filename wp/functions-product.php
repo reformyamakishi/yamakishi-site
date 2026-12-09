@@ -289,7 +289,10 @@ function ymkrf_product_fields() {
 		     右の商品カテゴリ、メーカーは不要です」） */
 		'_ymkrf_makerpick' => array( 'メーカー', 'maker', '', '' ),
 		'_ymkrf_name'    => array( '商品名',           'text',   '例：V-style（Vスタイル）', '空欄なら上のタイトルを使います' ),
-		'_ymkrf_size'    => array( '型（サイズ）',     'text',   '例：I型2550サイズ', 'メーカーロゴのとなりに出ます' ),
+		/* 「型（サイズ）」を「型」と「サイズ」の2つの欄に分けました（2026/12/09 ユーザー「サイズも入れる欄欲しい」）。
+		   ページでは「型 サイズ」と続けて、メーカーロゴのとなりに出ます（これまで1つの欄に入れたものは、そのまま「型」に残っています） */
+		'_ymkrf_size'    => array( '型',               'text',   '例：I型／深型／スリム型', 'メーカーロゴのとなりに出ます' ),
+		'_ymkrf_size2'   => array( 'サイズ',           'text',   '例：2550／幅75cm', '型のすぐうしろに続けて出ます' ),
 		'_ymkrf_sub'     => array( '商品名の横の言葉', 'text',   '例：ハイパーキラミック', '商品名のすぐ横に、小さく出ます（トイレの陶器の種類など）' ),
 		'_ymkrf_work'    => array( '標準工事費', 'yen', '例：240,000', '★税込の金額を入れてください。カンマは自動で付きます' ),
 		'_ymkrf_item'    => array( '商品代',     'yen', '例：358,000', '★税込の金額を入れてください。カンマは自動で付きます' ),
@@ -366,7 +369,7 @@ function ymkrf_product_fields() {
 		'_ymkrf_gas'     => array( 'ガス種', 'select', '', 'IHのときは「—」のままでかまいません',
 			array( '—', 'LPガス用', '都市ガス用' ), array( 'cooktop' ) ),
 		'_ymkrf_model'   => array( '型番', 'text', '例：N3WV6M', '商品名の下に小さく出ます',
-			array(), array( 'cooktop', 'fence' ) ),
+			array(), array( 'cooktop', 'fence', 'ventilation' ) ),   /* レンジフードにも（2026/12/09 URLに品番を使うため） */
 		/* 商品説明（2026/09/23 ユーザー指示
 		   「注意書きの下に、商品説明の欄を作って」）。
 		   空のままなら、これまでどおり自動の一文が出ます。 */
@@ -378,7 +381,7 @@ function ymkrf_product_fields() {
 			'サイズ・質量など、お客様に伝えたいことを自由に書いてください。'
 			. '商品写真の下に出ます。空のままなら、見出しごと出ません。'
 			. '※商品名のすぐ下の一文は、これとは別に自動で作られます',
-			array(), array( 'cooktop', 'interior', 'renovation', 'window' ) ),   /* パック料金の分類でも使います（2026/11/03） */
+			array(), array( 'cooktop', 'interior', 'renovation', 'window', 'ventilation' ) ),   /* パック料金の分類でも使います（2026/11/03）。レンジフードは「商品詳細」として（2026/12/09） */
 		'_ymkrf_list'    => array( 'メーカー定価', 'yen', '例：249,370',
 			'入れると「定価249,370円の品」と出ます。無ければ空のままでOK',
 			array(), array( 'cooktop' ) ),
@@ -426,6 +429,11 @@ function ymkrf_product_field_overrides() {
 				'商品名の上に、小さな赤い文字で出ます' ),
 			'_ymkrf_caution' => array( '注意書き', 'area', '例：※写真はイメージです。',
 				'商品写真の下に小さく出ます' ),
+		),
+		/* 換気扇・レンジフード（2026/12/09 ユーザー「URL ventilation-メーカー名-品番 にして」） */
+		'ventilation' => array(
+			'_ymkrf_model' => array( '品番', 'text', '例：FY-6HZC4-S',
+				'URL（ventilation-メーカー名-品番）にも使います。商品名の下に小さく出ます' ),
 		),
 		'boiler' => array(
 			'_ymkrf_catch' => array( '給湯器カテゴリ', 'select', '',
@@ -657,6 +665,93 @@ add_action( 'admin_footer', function () {
 } );
 
 
+/* レンジフードの登録画面では「メーカーのカタログ」の箱を出さない（2026/12/09 ユーザー指示）。
+   すでにカタログを入れてある商品では、消えないように出したまま */
+add_action( 'add_meta_boxes_ymkrf_product', function ( $post ) {
+	if ( ! function_exists( 'ymkrf_product_current_cat' ) || ymkrf_product_current_cat( $post->ID ) !== 'ventilation' ) return;
+	if ( (string) get_post_meta( $post->ID, '_ymkrf_cat_url', true ) !== '' || (int) get_post_meta( $post->ID, '_ymkrf_cat_img', true ) ) return;
+	remove_meta_box( 'ymkrf_product_catalog', 'ymkrf_product', 'normal' );
+}, 99 );
+
+/* ============================================================
+   商品写真（アイキャッチ）を「商品データ（基本）」の中で入れる欄（2026/12/09）
+   ユーザー「写真の注意書きの上に写真を入れられるようにして」（レンジフードの登録画面）
+   ・中身は、いままでと同じアイキャッチ画像（_thumbnail_id）。ページでいちばん大きく出る写真
+   ・右の「アイキャッチ画像」の箱は、二重にならないよう出さない（レンジフードだけ）
+   ============================================================ */
+function ymkrf_product_mainimg_row( $post ) {
+	$tid = (int) get_post_thumbnail_id( $post->ID );
+	$src = $tid ? wp_get_attachment_image_url( $tid, 'medium' ) : '';
+	ob_start(); ?>
+	<tr class="ymkrf-mainimg-row"><th><label>商品写真</label></th><td>
+	  <div id="ymkrf-mainimg" style="display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap">
+	    <span id="ymkrf-mainimg-prev" style="display:<?php echo $src ? 'block' : 'none'; ?>;width:200px;aspect-ratio:1;background:#f6f7f7;border:1px solid #dcdcde;border-radius:6px;overflow:hidden">
+	      <img src="<?php echo esc_url( $src ); ?>" alt="" style="width:100%;height:100%;object-fit:contain;display:block">
+	    </span>
+	    <span>
+	      <button type="button" class="button button-primary" id="ymkrf-mainimg-pick"><?php echo $src ? '写真を変える' : '写真を登録'; ?></button>
+	      <button type="button" class="button" id="ymkrf-mainimg-del" style="display:<?php echo $src ? 'inline-block' : 'none'; ?>">はずす</button>
+	    </span>
+	  </div>
+	  <input type="hidden" name="ymkrf_mainimg" id="ymkrf-mainimg-val" value="<?php echo (int) $tid; ?>">
+	  <span class="ymkrf-note">ページでいちばん大きく出る写真です（アイキャッチ画像）。正方形に近い写真がおすすめです。</span>
+	  <script>
+	  jQuery(function ($) {
+	    var frame, $v = $('#ymkrf-mainimg-val'), $p = $('#ymkrf-mainimg-prev'), $b = $('#ymkrf-mainimg-pick'), $d = $('#ymkrf-mainimg-del');
+	    $b.on('click', function (e) {
+	      e.preventDefault();
+	      if (!frame) {
+	        frame = wp.media({ title: '商品写真を登録', library: { type: 'image' }, multiple: false, button: { text: 'この写真を使う' } });
+	        frame.on('select', function () {
+	          var a = frame.state().get('selection').first().toJSON();
+	          $v.val(a.id);
+	          $p.show().find('img').attr('src', (a.sizes && a.sizes.medium) ? a.sizes.medium.url : a.url);
+	          $b.text('写真を変える'); $d.show();
+	        });
+	      }
+	      frame.open();
+	    });
+	    $d.on('click', function (e) { e.preventDefault(); $v.val('0'); $p.hide(); $b.text('写真を登録'); $d.hide(); });
+	  });
+	  </script>
+	</td></tr>
+	<?php
+	return ob_get_clean();
+}
+add_action( 'save_post_ymkrf_product', function ( $post_id ) {
+	if ( ! isset( $_POST['ymkrf_mainimg'], $_POST['ymkrf_product_nonce'] ) ) return;
+	if ( ! wp_verify_nonce( sanitize_key( $_POST['ymkrf_product_nonce'] ), 'ymkrf_product_save' ) ) return;
+	if ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) return;
+	if ( ! current_user_can( 'edit_post', $post_id ) ) return;
+	$id = (int) $_POST['ymkrf_mainimg'];
+	if ( $id > 0 && get_post_type( $id ) === 'attachment' ) set_post_thumbnail( $post_id, $id );
+	elseif ( $id === 0 ) delete_post_thumbnail( $post_id );
+}, 15 );
+add_action( 'add_meta_boxes_ymkrf_product', function ( $post ) {
+	if ( function_exists( 'ymkrf_product_current_cat' ) && ymkrf_product_current_cat( $post->ID ) === 'ventilation' ) {
+		remove_meta_box( 'postimagediv', 'ymkrf_product', 'side' );
+	}
+}, 99 );
+
+/* レンジフードの登録画面の見出しの行・写真の欄の見た目（2026/12/09） */
+add_action( 'admin_head', function () {
+	$s = get_current_screen();
+	if ( ! $s || $s->post_type !== 'ymkrf_product' || $s->base !== 'post' ) return;
+	echo '<style>
+	  .ymkrf-tbl tr.ymkrf-sec > th{padding:18px 10px 8px !important;font-size:14px;font-weight:700;color:#fff;background:none;border:0}
+	  .ymkrf-tbl tr.ymkrf-sec > th{color:#c2410c;border-bottom:2px solid #fed7aa !important}
+	  .ymkrf-tbl tr.ymkrf-sec:first-child > th{padding-top:4px !important}
+	  .ymkrf-tbl tr.ymkrf-mainimg-row #ymkrf-mainimg-prev{width:160px !important}
+	</style>';
+} );
+
+/** パック商品（標準工事費＋商品代で見せる分類）か（2026/12/09） */
+if ( ! function_exists( 'ymkrf_product_is_pack_cat' ) ) :
+function ymkrf_product_is_pack_cat( $cat ) {
+	return in_array( (string) $cat, array( 'kitchen', 'bathroom', 'toilet', 'lavatory', 'pack4' ), true );
+}
+endif;
+
 /** その分類で出す入力欄（名前・種類・並び順を入れかえたもの） */
 if ( ! function_exists( 'ymkrf_product_fields_for' ) ) :
 function ymkrf_product_fields_for( $cat = '' ) {
@@ -673,6 +768,11 @@ function ymkrf_product_fields_for( $cat = '' ) {
 
 	/* 特徴1〜3は、ひとつの「特徴」の欄にまとめて出します（2026/09/18 ユーザー指示） */
 	unset( $all['_ymkrf_pt1'], $all['_ymkrf_pt2'], $all['_ymkrf_pt3'] );
+
+	/* グレードは、パック商品（キッチン・お風呂・トイレ・洗面化粧台）だけ。ほかの分類では欄を出さない
+	   （2026/12/09 ユーザー「基本、パック商品（キッチン、バス、トイレ、洗面台）以外はグレードはないので、グレードの欄は削除して」）。
+	   ※欄を出さないだけで、すでに入っている値は消しません（保存は送られた欄だけ） */
+	if ( ! in_array( $cat, array( 'kitchen', 'bathroom', 'toilet', 'lavatory' ), true ) ) unset( $all['_ymkrf_grade'] );
 
 	/* その分類で使わない欄を外します */
 	$out = array();
@@ -733,6 +833,7 @@ function ymkrf_product_fields_for( $cat = '' ) {
 	   塗装鋼板・ステンレスは「外装」の欄に入れます（2026/09/01 ユーザー指示） */
 	if ( in_array( $cat, array( 'boiler', 'ecocute' ), true ) ) {
 		unset( $out['_ymkrf_sub'] );
+		unset( $out['_ymkrf_size2'] );   /* 給湯器・エコキュートは「寸法」の欄があるので、サイズの欄は出さない（2026/12/09） */
 	}
 
 	/* 名前・種類の入れかえ */
@@ -740,6 +841,19 @@ function ymkrf_product_fields_for( $cat = '' ) {
 	if ( isset( $ov[ $cat ] ) ) {
 		foreach ( $ov[ $cat ] as $k => $f ) {
 			if ( isset( $out[ $k ] ) ) $out[ $k ] = $f;
+		}
+	}
+
+	/* 価格は、パック商品（キッチン・お風呂・トイレ・洗面化粧台・水まわり4点セット）だけ「標準工事費＋商品代」。
+	   ほかは「価格（工事費込み）」の欄1つだけ（2026/12/09 ユーザー「パック商品以外工事費込の価格の欄だけにして」）。
+	   これまでの給湯器・エコキュート・IHも、金額は「商品代」の欄（_ymkrf_item）に工事費込みで入っているので、そのまま使えます。
+	   （内装・改装などのパック料金型は、上で「価格（材料費・工事費込み）」1つにしてあります） */
+	if ( ! ymkrf_product_is_pack_cat( $cat ) && ! in_array( $cat, ymkrf_pack_cats(), true ) ) {
+		unset( $out['_ymkrf_work'] );
+		if ( isset( $out['_ymkrf_item'] ) && $cat !== 'cooktop' ) {   /* IHは「入替工事込の価格」のまま */
+			$out['_ymkrf_item'][0] = '価格（工事費込み）';
+			$out['_ymkrf_item'][2] = '例：128,000';
+			$out['_ymkrf_item'][3] = '★税込・工事費込みの金額を入れてください。カンマは自動で付きます';
 		}
 	}
 
@@ -767,7 +881,8 @@ function ymkrf_product_fields_for( $cat = '' ) {
 	     グレード → 商品名 → キャッチコピー → 特徴1・2・3 → （のこり） */
 	$head = array();
 	if ( $cat !== 'cooktop' ) {   /* IH・コンロは上の並び順をそのまま使います */
-		foreach ( array( '_ymkrf_grade', '_ymkrf_makerpick', '_ymkrf_name',
+		/* 型（サイズ）は商品名のすぐ下（2026/12/09 ユーザー「型（サイズ）を商品名の下の方が入力しやすい」） */
+		foreach ( array( '_ymkrf_grade', '_ymkrf_makerpick', '_ymkrf_name', '_ymkrf_model', '_ymkrf_size', '_ymkrf_size2',
 		                 '_ymkrf_catch', '_ymkrf_pts' ) as $k ) {
 			if ( isset( $out[ $k ] ) ) { $head[ $k ] = $out[ $k ]; unset( $out[ $k ] ); }
 		}
@@ -776,6 +891,30 @@ function ymkrf_product_fields_for( $cat = '' ) {
 
 	/* 金額の欄を、いちばん下にもどします */
 	if ( $money ) $out = array_merge( $out, $money );
+
+	/* レンジフード（換気扇・レンジフード）は、登録しやすい並びに組みなおします
+	   （2026/12/09 ユーザー「なんか登録しにくいな　直してみて　写真もここ？って感じで分かりにくい」）
+	   ① 商品写真（＋写真の注意書き） → ② 商品のこと（メーカー・品番・商品名・型・サイズ）
+	   → ③ 価格・工期 → ④ ページに出る言葉（ポイント・キャッチコピー）。
+	   見出しの行は ymkrf_product_box_basic() の中で出します。「商品名の横の言葉」はトイレ用なので出さない */
+	if ( $cat === 'ventilation' ) {
+		$want = array( '_ymkrf_caution',
+		               '_ymkrf_makerpick', '_ymkrf_model', '_ymkrf_name', '_ymkrf_size', '_ymkrf_size2', '_ymkrf_desc',
+		               '_ymkrf_item', '_ymkrf_days',
+		               '_ymkrf_pts', '_ymkrf_catch' );
+		$re = array();
+		foreach ( $want as $k ) if ( isset( $out[ $k ] ) ) $re[ $k ] = $out[ $k ];
+		if ( isset( $re['_ymkrf_model'] ) ) { $re['_ymkrf_model'][2] = '例：VUS-755AD'; $re['_ymkrf_model'][3] = 'カタログの品番をそのまま（大文字でOK）。URLにも使います'; }
+		if ( isset( $re['_ymkrf_name'] ) )  { $re['_ymkrf_name'][2]  = '例：ブーツ型シロッコファン'; $re['_ymkrf_name'][3] = 'ページの見出しになる名前です'; }
+		if ( isset( $re['_ymkrf_size'] ) )  { $re['_ymkrf_size'][2]  = '例：ブーツ型／スリム型／深型'; $re['_ymkrf_size'][3] = 'レンジフードの形です（品番ではありません）'; }
+		if ( isset( $re['_ymkrf_size2'] ) ) { $re['_ymkrf_size2'][2] = '例：幅75cm'; $re['_ymkrf_size2'][3] = ''; }
+		/* サイズの下に「商品詳細」（2026/12/09 ユーザー「サイズの下に商品詳細を作って」）。中身は「商品説明」と同じ欄（_ymkrf_desc） */
+		if ( isset( $re['_ymkrf_desc'] ) )  { $re['_ymkrf_desc'][0]  = '商品詳細'; $re['_ymkrf_desc'][2] = "例：本体色：シルバー\n排気方式：前方排気\n照明：LED"; $re['_ymkrf_desc'][3] = '色・機能・寸法など、お客様に伝えたいことを自由に書いてください。ページの「この商品について」に出ます。空なら出ません'; }
+		if ( isset( $re['_ymkrf_pts'] ) )   { $re['_ymkrf_pts'][0]   = 'ポイント（丸い札）'; $re['_ymkrf_pts'][3] = '商品名の下に、丸い札で3つまで出ます（例：お手入れ簡単／静音／省エネ）'; }
+		if ( isset( $re['_ymkrf_catch'] ) ) { $re['_ymkrf_catch'][2] = '例：フィルターのお掃除がラクラク！'; }
+		if ( isset( $re['_ymkrf_caution'] ) ) { $re['_ymkrf_caution'][0] = '注意書き'; $re['_ymkrf_caution'][3] = '写真の下に小さく出ます。空でもかまいません'; }   /* 「写真の注意書き」→「注意書き」（2026/12/09） */
+		return $re;
+	}
 
 	return $out;
 }
@@ -1134,12 +1273,29 @@ add_action( 'add_meta_boxes', function () {
 		if ( $cat_now === 'cooktop'
 			&& ! in_array( $key, array( '_ymkrf_notes' ), true ) ) continue;
 
+		/* 換気扇・レンジフードなど（パック商品・給湯器・エコキュート・IH・内装以外）は、
+		   カラーバリエーションを出さず、標準仕様は「写真」のほうだけ（2026/12/09 ユーザー「カラーバリエーション不要、標準仕様を写真にして」）。
+		   ※すでに中身が入っている商品では、消えないように出します */
+		$ymkrf_simple = ! ymkrf_product_is_pack_cat( $cat_now ) && ! in_array( $cat_now, ymkrf_pack_cats(), true )
+			&& ! in_array( $cat_now, array( 'boiler', 'ecocute', 'cooktop', '' ), true );
+		/* レンジフード（換気扇・レンジフード）は、標準仕様・おすすめオプションも出さない
+		   （2026/12/09 ユーザー「商品仕様、おすすめオプション、メーカーのカタログを削除して　レンジフードのページね」。
+		    「商品仕様」＝標準仕様の箱と受けとった。メーカーのカタログは下の remove_meta_box） */
+		/* 2026/12/09 ユーザー「オススメポイント削除」→ おすすめポイント（_ymkrf_features）もレンジフードでは出さない */
+		if ( $cat_now === 'ventilation' && in_array( $key, array( '_ymkrf_specs', '_ymkrf_options', '_ymkrf_features' ), true )
+			&& ! ymkrf_product_meta_filled( get_post_meta( get_the_ID(), $key, true ) ) ) continue;
+		if ( $ymkrf_simple && ( ! empty( $r['color'] ) || ! empty( $r['incolor'] ) || $key === '_ymkrf_speclist' ) ) {
+			if ( ! ymkrf_product_meta_filled( get_post_meta( get_the_ID(), $key, true ) ) ) continue;
+		}
+
 		/* 色見本の枠は、ぜんぶまとめて1つの箱に入れます
 		   （2026/09/18 ユーザー指示「自由に増やしたり消したりできるように」）。
 		   下の「カラー（色見本）」の箱で作ります。 */
 		if ( ! empty( $r['color'] ) || ! empty( $r['incolor'] ) ) { $ymkrf_has_color = true; continue; }
 
 		$box_ttl = $r['label'];
+		/* レンジフードでは「特徴カード」を「特徴」に（2026/12/09 ユーザー「特徴カードを特徴に変更し、3つだけにして」） */
+		if ( $cat_now === 'ventilation' && $key === '_ymkrf_notes' ) $box_ttl = '⑤ 特徴（写真つき・3つまで）';
 		/* 内装・改装では「工事の中身」として使います（2026/11/03） */
 		if ( in_array( $cat_now, ymkrf_pack_cats(), true ) && $key === '_ymkrf_speclist' ) $box_ttl = '工事の中身';
 
@@ -1625,6 +1781,16 @@ function ymkrf_product_box_basic( $post ) {
 		/* 単位の欄は、ひとつ上の「給湯能力」といっしょに出しています */
 		if ( $f[1] === 'unit' ) continue;
 
+		/* レンジフードは、まとまりごとに見出しの行を出し、商品写真をいちばん上に（2026/12/09 ユーザー指示） */
+		if ( $cat === 'ventilation' ) {
+			$ymkrf_sec = array( '_ymkrf_caution' => '① 商品写真', '_ymkrf_makerpick' => '② 商品のこと',
+			                    '_ymkrf_item' => '③ 価格・工期', '_ymkrf_pts' => '④ ページに出る言葉' );
+			if ( isset( $ymkrf_sec[ $key ] ) ) {
+				echo '<tr class="ymkrf-sec"><th colspan="2">' . esc_html( $ymkrf_sec[ $key ] ) . '</th></tr>';
+			}
+			if ( $key === '_ymkrf_caution' ) echo ymkrf_product_mainimg_row( $post ); /* phpcs:ignore */
+		}
+
 		$val  = (string) get_post_meta( $post->ID, $key, true );
 		$note = ! empty( $f[3] ) ? '<span class="ymkrf-note">' . esc_html( $f[3] ) . '</span>' : '';
 
@@ -1787,7 +1953,7 @@ function ymkrf_product_box_basic( $post ) {
 		echo $note . '</td></tr>'; /* phpcs:ignore */
 
 		/* 「写真の注意書き」のすぐ下に、管理者メモ（お客様には見えません。2026/10/22） */
-		if ( $key === '_ymkrf_caution' && function_exists( 'ymkrf_product_memo_admin_row' ) ) {
+		if ( $key === '_ymkrf_caution' && $cat !== 'ventilation' && function_exists( 'ymkrf_product_memo_admin_row' ) ) {   /* レンジフードはメモをいちばん下に */
 			echo ymkrf_product_memo_admin_row( $post ); /* phpcs:ignore */
 			$ymkrf_memo_done = true;
 		}
@@ -1799,11 +1965,14 @@ function ymkrf_product_box_basic( $post ) {
 	echo '</table>';
 
 	$total = (int) get_post_meta( $post->ID, '_ymkrf_work', true ) + (int) get_post_meta( $post->ID, '_ymkrf_item', true );
+	/* 「総額」は、標準工事費＋商品代に分けるパック商品だけ（ほかは価格の欄1つなので出さない。2026/12/09） */
+	if ( ymkrf_product_is_pack_cat( $cat ) ) {
 	printf(
 		'<p class="ymkrf-total">総額　<b id="ymkrf-total">%s</b> 円（税込）
 		 <span class="ymkrf-note">標準工事費 ＋ 商品代 の合計です。入力の必要はありません。</span></p>',
 		number_format( $total )
 	);
+	}
 	?>
 	<script>
 	(function(){
@@ -1912,6 +2081,8 @@ function ymkrf_product_box_repeater( $post, $key ) {
 	/* 枠の数を決めているとき（slots）は、空の枠を先に出しておきます。
 	   空のままの枠は保存されないので、使わない枠はそのままで大丈夫です。 */
 	$slots = isset( $def['slots'] ) ? (int) $def['slots'] : 0;
+	/* レンジフードの「特徴」は3つだけ（2026/12/09） */
+	if ( $key === '_ymkrf_notes' && function_exists( 'ymkrf_product_current_cat' ) && ymkrf_product_current_cat( $post->ID ) === 'ventilation' ) $slots = 3;
 
 	$cls = 'ymkrf-rep';
 	if ( $card )                                            $cls .= ' ymkrf-rep--card';
@@ -3066,7 +3237,10 @@ add_filter( 'manage_ymkrf_product_posts_columns', function ( $cols ) {
 			}
 
 			if ( $cat === 'boiler' )                            $new['ymkrf_grade'] = 'ふろ機能';
-			elseif ( ! in_array( $cat, array( 'ecocute', 'cooktop' ), true ) ) $new['ymkrf_grade'] = 'グレード';
+			/* グレードはパック商品だけ。レンジフードなどはグレードのかわりにサイズ（2026/12/09 ユーザー
+			   「ダッシュボードレンジフード一覧のグレードを削除　代わりにサイズを表示して」）。分類をえらばない一覧は今までどおり */
+			elseif ( ! in_array( $cat, array( 'ecocute', 'cooktop' ), true ) )
+				$new['ymkrf_grade'] = ( $cat === '' || ymkrf_product_is_pack_cat( $cat ) || in_array( $cat, ymkrf_pack_cats(), true ) ) ? 'グレード' : 'サイズ';
 			$new['ymkrf_price'] = '込み価格';
 		}
 	}
@@ -3446,8 +3620,15 @@ add_action( 'manage_ymkrf_product_posts_custom_column', function ( $col, $post_i
 			: '<span style="color:#a7aaad">—</span>';
 	}
 	if ( $col === 'ymkrf_grade' ) {
+		/* 分類でしぼった一覧で、グレードの無い分類（レンジフードなど）は「サイズ」を出す（2026/12/09） */
+		$ymkrf_lc = isset( $_GET['ymkrf_product_cat'] ) ? sanitize_title( wp_unslash( $_GET['ymkrf_product_cat'] ) ) : '';   /* phpcs:ignore */
+		if ( $ymkrf_lc !== '' && $ymkrf_lc !== 'boiler' && ! ymkrf_product_is_pack_cat( $ymkrf_lc ) && ! in_array( $ymkrf_lc, ymkrf_pack_cats(), true ) ) {
+			$sz = trim( (string) get_post_meta( $post_id, '_ymkrf_size2', true ) );
+			echo $sz !== '' ? esc_html( $sz ) : '<span style="color:#a7aaad">—</span>';
+		} else {
 		$g = get_post_meta( $post_id, '_ymkrf_grade', true );
 		echo $g ? esc_html( $g ) : '<span style="color:#c00">未設定</span>';
+		}
 	}
 	if ( $col === 'ymkrf_price' ) {
 		$t = (int) get_post_meta( $post_id, '_ymkrf_total', true );
@@ -3585,6 +3766,9 @@ add_action( 'admin_init', function () {
 add_filter( 'manage_edit-ymkrf_product_sortable_columns', function ( $cols ) {
 	$cols['ymkrf_grade'] = 'ymkrf_grade';
 	$cols['ymkrf_price'] = 'ymkrf_price';
+	/* 「サイズ」を出している一覧（レンジフードなど）では、グレード順の並べかえは出さない（2026/12/09） */
+	$lc = isset( $_GET['ymkrf_product_cat'] ) ? sanitize_title( wp_unslash( $_GET['ymkrf_product_cat'] ) ) : '';   /* phpcs:ignore */
+	if ( $lc !== '' && ! in_array( $lc, array( 'boiler', 'ecocute', 'cooktop' ), true ) && ! ymkrf_product_is_pack_cat( $lc ) && ! in_array( $lc, ymkrf_pack_cats(), true ) ) unset( $cols['ymkrf_grade'] );
 	return $cols;
 } );
 
@@ -4402,7 +4586,8 @@ function ymkrf_product_data( $post_id = null ) {
 		'catch'    => $m( '_ymkrf_catch' ),
 		'grade'    => ymkrf_grade_label( $m( '_ymkrf_grade' ), $cat1 ),
 		'name'     => $m( '_ymkrf_name' ) ?: get_the_title( $post_id ),
-		'size'     => $m( '_ymkrf_size' ),
+		/* 型＋サイズ（2026/12/09 サイズの欄を足した） */
+		'size'     => trim( $m( '_ymkrf_size' ) . ( $m( '_ymkrf_size2' ) !== '' ? ' ' . $m( '_ymkrf_size2' ) : '' ) ),
 		/* IH・コンロで使います（2026/09/22 追加） */
 		'model'    => $m( '_ymkrf_model' ),
 		/* 種類（ガスコンロ／IHクッキングヒーター）。
@@ -4922,7 +5107,9 @@ function ymkrf_cat_brand( $cat ) {
 		'exterior' => 'エクステリア',
 		'window'   => '窓リフォーム',
 	);
-	return isset( $map[ $cat->slug ] ) ? $map[ $cat->slug ] : $cat->name . 'マルシェ';
+	/* 表にない分類は、分類の名前そのまま（2026/12/09 ユーザー「換気扇・レンジフードマルシェになっているので、換気扇・レンジフードにして」。
+	   前は「○○マルシェ」と付けていたが、マルシェはキッチンだけの呼び名） */
+	return isset( $map[ $cat->slug ] ) ? $map[ $cat->slug ] : $cat->name;
 }
 endif;
 
@@ -5006,6 +5193,8 @@ function ymkrf_product_cta( $place = 'product', $with_tel = false ) {
 	$rsv  = esc_url( home_url( '/inquiry/webrsv/' ) );
 	$inq  = esc_url( home_url( '/inquiry/' ) );
 	$line = 'https://line.me/R/ti/p/@233okcdx';
+	/* お客様の声のページ（とんとこトンのアニメーションのあるところ）だけ、言葉を変えています（2026/12/09 ユーザー指示） */
+	$ymkrf_v = ( strpos( (string) $place, 'voice' ) === 0 );
 	?>
 	<div class="p-pagecta__btns" style="margin-top:26px">
 
@@ -5018,7 +5207,12 @@ function ymkrf_product_cta( $place = 'product', $with_tel = false ) {
 	        <path d="M4.6 12.2V20h14.8v-7.8"/><path d="M9.4 20v-5h5.2v5"/>
 	      </svg>
 	    </span>
+	    <?php if ( $ymkrf_v ) : /* 「来店して現物を見る」→「来店予約」＋お買物券（2026/12/09） */ ?>
+	    <span class="c-cta__name">来店予約</span>
+	    <span class="c-cta__sub">初回の方限定でお買物券プレゼント！</span>
+	    <?php else : ?>
 	    <span class="c-cta__name">来店して現物を見る</span>
+	    <?php endif; ?>
 	  </a>
 
 	  <a class="c-cta c-cta--line" href="<?php echo esc_url( $line ); ?>" rel="noopener" data-cta="<?php echo esc_attr( $place ); ?>">
@@ -5041,7 +5235,12 @@ function ymkrf_product_cta( $place = 'product', $with_tel = false ) {
 	        <path d="m3.6 6.6 8.4 6 8.4-6"/>
 	      </svg>
 	    </span>
+	    <?php if ( $ymkrf_v ) : /* 「無料の現地調査・お見積り」→「無料相談・お見積り」＋相見積もり（2026/12/09） */ ?>
+	    <span class="c-cta__name">無料相談・お見積り</span>
+	    <span class="c-cta__sub">相見積もりもOK！</span>
+	    <?php else : ?>
 	    <span class="c-cta__name">無料の現地調査・お見積り</span>
+	    <?php endif; ?>
 	  </a>
 
 	  <?php if ( $with_tel ) : ?>

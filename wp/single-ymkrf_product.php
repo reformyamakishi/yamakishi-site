@@ -700,9 +700,17 @@ if ( function_exists( 'ymkrf_catalog_card' ) ) {
     <?php
     /* 左右2枠。上（または下）のグレードが無い商品では、
        枠が片方だけになって寂しいので、代わりに一覧への案内を入れます。 */
+    /* グレードがあるのはパック商品（キッチン・お風呂・トイレ・洗面化粧台）だけ。
+       レンジフードなどは「グレードを戻す／グレードUP」ではなく「前の商品／次の商品」（2026/12/09 ユーザー
+       「グレードを戻す っていうのはちょっとちがうな」） */
+    $ymkrf_grade_nav = ! ( $cat && ! is_wp_error( $cat ) && function_exists( 'ymkrf_product_is_pack_cat' ) )
+      || ymkrf_product_is_pack_cat( $cat->slug );
+    $ymkrf_lbl_prev = $ymkrf_grade_nav ? '← グレードを戻す' : '← 前の商品';
+    $ymkrf_lbl_next = $ymkrf_grade_nav ? 'グレードUP →' : '次の商品 →';
+    $ymkrf_lbl_list = $ymkrf_grade_nav ? '他のグレードの' . $catname . 'を見る' : 'ほかの' . $catname . 'を見る';
     $slots = array();
-    if ( $sib['prev'] ) $slots[] = array( 'id' => $sib['prev'], 'label' => '← グレードを戻す' );
-    if ( $sib['next'] ) $slots[] = array( 'id' => $sib['next'], 'label' => 'グレードUP →' );
+    if ( $sib['prev'] ) $slots[] = array( 'id' => $sib['prev'], 'label' => $ymkrf_lbl_prev );
+    if ( $sib['next'] ) $slots[] = array( 'id' => $sib['next'], 'label' => $ymkrf_lbl_next );
 
     if ( count( $slots ) < 2 && $cat ) {
       if ( ! $sib['prev'] ) {
@@ -710,7 +718,7 @@ if ( function_exists( 'ymkrf_catalog_card' ) ) {
         array_unshift( $slots, array(
           'id'    => 0,
           'label' => '',
-          'name'  => '他のグレードの' . $catname . 'を見る',
+          'name'  => $ymkrf_lbl_list,
           'url'   => get_term_link( $cat ),
         ) );
       } else {
@@ -719,7 +727,7 @@ if ( function_exists( 'ymkrf_catalog_card' ) ) {
         $slots[] = array(
           'id'    => 0,
           'label' => '',
-          'name'  => '他のグレードの' . $catname . 'を見る',
+          'name'  => $ymkrf_lbl_list,
           'url'   => get_term_link( $cat ),
         );
       }

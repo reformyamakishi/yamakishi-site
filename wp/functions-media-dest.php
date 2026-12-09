@@ -25,7 +25,14 @@ function ymkrf_media_dest_of_post( $post_id ) {
 	$post_id = (int) $post_id;
 	if ( $post_id <= 0 ) return '';
 	$pt = get_post_type( $post_id );
-	if ( $pt === 'ymkrf_product' ) return 'prod:' . $post_id;
+	if ( $pt === 'ymkrf_product' ) {
+		/* 換気扇・レンジフードは、分類のフォルダまで（2026/12/09） */
+		if ( function_exists( 'ymkrf_media_flat_cats' ) ) {
+			$ts = get_the_terms( $post_id, 'ymkrf_product_cat' );
+			if ( $ts && ! is_wp_error( $ts ) && in_array( $ts[0]->slug, ymkrf_media_flat_cats(), true ) ) return 'pcat:' . $ts[0]->slug;
+		}
+		return 'prod:' . $post_id;
+	}
 	$k = function_exists( 'ymkrf_media_key_of_type' ) ? ymkrf_media_key_of_type( $pt ) : '';
 	return $k;
 }
@@ -43,6 +50,10 @@ function ymkrf_media_dest_clean( $v ) {
 	if ( $v === '' || $v === 'auto' ) return 'auto';
 	if ( preg_match( '/^prod:(\d+)$/', $v, $m ) ) {
 		return get_post_type( (int) $m[1] ) === 'ymkrf_product' ? 'prod:' . (int) $m[1] : null;
+	}
+	/* アイテム（分類）だけ：pcat:ventilation（2026/12/09） */
+	if ( preg_match( '/^pcat:([a-z0-9\-]+)$/', $v, $m ) ) {
+		return term_exists( $m[1], 'ymkrf_product_cat' ) ? 'pcat:' . $m[1] : null;
 	}
 	$kinds = ymkrf_media_kinds();
 	$subk  = ymkrf_media_subkinds();
@@ -76,6 +87,10 @@ function ymkrf_media_dest_label( $dest ) {
 		$c  = ( $ts && ! is_wp_error( $ts ) ) ? $ts[0]->name . ' ＞ ' : '';
 		return '商品 ＞ ' . $c . get_the_title( (int) $m[1] );
 	}
+	if ( preg_match( '/^pcat:(.+)$/', $dest, $m ) ) {   /* 2026/12/09 */
+		$t = get_term_by( 'slug', $m[1], 'ymkrf_product_cat' );
+		return '商品 ＞ ' . ( $t && ! is_wp_error( $t ) ? $t->name : $m[1] );
+	}
 	$subk = ymkrf_media_subkinds();
 	if ( isset( $subk[ $dest ] ) ) return '商品 ＞ ' . $subk[ $dest ]['name'];
 	$kinds = ymkrf_media_kinds();
@@ -98,7 +113,7 @@ function ymkrf_media_dest_products() {
 		$k  = $t ? $t->slug : 'zz';
 		if ( ! isset( $g[ $k ] ) ) {
 			$at = $t ? array_search( $t->slug, $pref, true ) : false;
-			$g[ $k ] = array( 'name' => $t ? $t->name : '分類なし',
+			$g[ $k ] = array( 'name' => $t ? $t->name : '分類なし', 'slug' => $t ? $t->slug : '',
 			                  'ord'  => $at !== false ? $at : 500,
 			                  'items' => array() );
 		}
@@ -114,6 +129,13 @@ function ymkrf_media_dest_select( $name, $selected, $class = '', $placeholder = 
 	$h = '<select name="' . esc_attr( $name ) . '" class="ymkrf-dest ' . esc_attr( $class ) . '">';
 	if ( $placeholder ) $h .= '<option value="">― 保存先をえらんでください ―</option>';
 	foreach ( ymkrf_media_dest_products() as $g ) {
+		/* 換気扇・レンジフードは、商品名まで分けず「商品 ＞ 換気扇・レンジフード」の1つだけ（2026/12/09） */
+		if ( ! empty( $g['slug'] ) && function_exists( 'ymkrf_media_flat_cats' ) && in_array( $g['slug'], ymkrf_media_flat_cats(), true ) ) {
+			$v  = 'pcat:' . $g['slug'];
+			$h .= '<optgroup label="' . esc_attr( '商品 ＞ ' . $g['name'] ) . '"><option value="' . esc_attr( $v ) . '"' . selected( $selected, $v, false ) . '>'
+			    . esc_html( $g['name'] ) . '</option></optgroup>';
+			continue;
+		}
 		$h .= '<optgroup label="' . esc_attr( '商品 ＞ ' . $g['name'] ) . '">';
 		foreach ( $g['items'] as $it ) {
 			$v  = 'prod:' . $it[0];

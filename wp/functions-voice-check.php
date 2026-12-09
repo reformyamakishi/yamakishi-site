@@ -104,6 +104,13 @@ add_filter( 'display_post_states', function ( $states, $post ) {
 	if ( ! $post || $post->post_type !== 'ymkrf_voice' ) return $states;
 	$r = get_post_meta( $post->ID, YMKRF_VCHK_META, true );
 	if ( ! $r ) return $states;
+	/* 印が古いまま残っているときは、いまの中身で調べなおして、直っていれば印を外す
+	   （2026/12/09 ユーザー「261-0274のお客様の声が要確認になっていますが、なぜ？」
+	    → 調べなおすと直すところは無かった。登録のとちゅうで付いた印が残っていた） */
+	if ( ! ymkrf_vchk_reasons( $post->ID ) ) {
+		delete_post_meta( $post->ID, YMKRF_VCHK_META );
+		return $states;
+	}
 	$states['ymkrf_check'] =
 		'<span style="color:#b32d2e;font-weight:700">要確認</span>';
 	return $states;
@@ -214,6 +221,7 @@ add_action( 'admin_init', function () {
 		delete_post_meta( $id, YMKRF_VCHK_OK );
 		$r = ymkrf_vchk_reasons( $id );
 		if ( $r ) update_post_meta( $id, YMKRF_VCHK_META, $r );
+		else      delete_post_meta( $id, YMKRF_VCHK_META );   /* 直すところが無ければ印を外す（2026/12/09） */
 	}
 
 	wp_safe_redirect( admin_url( 'post.php?post=' . $id . '&action=edit' ) );

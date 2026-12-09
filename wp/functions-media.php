@@ -27,7 +27,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 
 /* 分けかたを直したら、この数字をひとつ増やしてください。
    おぼえていた古い表が自動で捨てられ、すぐ新しい分けかたになります。 */
-if ( ! defined( 'YMKRF_MEDIA_MAP_VER' ) ) define( 'YMKRF_MEDIA_MAP_VER', 11 );
+if ( ! defined( 'YMKRF_MEDIA_MAP_VER' ) ) define( 'YMKRF_MEDIA_MAP_VER', 12 );   /* 12：アイテム（分類）だけの保存先 pcat:○○ を足した（2026/12/09） */
 
 
 /** フォルダの一覧（出る順番です） */
@@ -276,10 +276,12 @@ function ymkrf_media_map( $force = false ) {
 	);
 	$kinds_all = ymkrf_media_kinds();
 	$manual    = array();   /* 写真のID => 手で決めたフォルダ（引っ越し・入れるときの保存先） */
+	$pcm = array();   /* アイテム（分類）だけを保存先にした写真：分類のslug => 写真のID（2026/12/09 換気扇・レンジフード） */
 	foreach ( (array) $rows as $r ) {
 		$k = (string) $r->meta_value;
 		$manual[ (int) $r->post_id ] = $k;
 		if ( isset( $kinds_all[ $k ] ) ) $put( $r->post_id, $k );
+		if ( strpos( $k, 'pcat:' ) === 0 ) { $put( $r->post_id, 'product' ); $pcm[ substr( $k, 5 ) ][] = (int) $r->post_id; }
 	}
 	/* 手で決めた「商品 ＞ 商品名」 */
 	$mprod = array();
@@ -468,6 +470,11 @@ function ymkrf_media_map( $force = false ) {
 			if ( isset( $live[ $i ] ) && ! isset( $catf[ $i ] ) ) { $ids[] = $i; $inprod[ $i ] = 1; }
 		}
 		if ( $ids ) $out['prod'][ $pid ] = $ids;
+	}
+	/* アイテム（分類）だけを保存先にした写真（2026/12/09） */
+	$out['pcatm'] = array();
+	foreach ( $pcm as $slug => $ids ) {
+		foreach ( $ids as $i ) if ( isset( $live[ $i ] ) ) { $out['pcatm'][ $slug ][] = $i; $inprod[ $i ] = 1; }
 	}
 	/* 商品のフォルダにあるのに、どの商品にも入っていない写真（古い写真・下書きの写真など） */
 	$out['prodrest'] = array_values( array_filter( $out['ids']['product'], function ( $i ) use ( $inprod, $catf ) {
@@ -659,6 +666,14 @@ endif;
    分類（キッチン・お風呂…）ごとに見出しを立てて、商品のカードをならべます。
    写真は動かしません。どの商品の欄で使っているかで分けて見せるだけです（写真のURLは変わりません）。
    ------------------------------------------------------------ */
+/** 商品ごとのフォルダを作らず、アイテム（分類）のフォルダまでにする分類（2026/12/09 ユーザー
+ *  「レンジフード＞ブーツ型シロッコファン となっていますが、レンジフードまででよいです」「レンジフードに関しては」） */
+if ( ! function_exists( 'ymkrf_media_flat_cats' ) ) :
+function ymkrf_media_flat_cats() {
+	return array( 'ventilation' );
+}
+endif;
+
 /** アイテム（商品の分類）の写真ID（その分類の商品の写真をあわせたもの） */
 if ( ! function_exists( 'ymkrf_media_pcat_ids' ) ) :
 function ymkrf_media_pcat_ids( $slug ) {
@@ -667,6 +682,7 @@ function ymkrf_media_pcat_ids( $slug ) {
 	                          'tax_query' => array( array( 'taxonomy' => 'ymkrf_product_cat', 'field' => 'slug', 'terms' => $slug ) ) ) );
 	$u = array();
 	foreach ( $pids as $pid ) if ( isset( $map['prod'][ $pid ] ) ) foreach ( $map['prod'][ $pid ] as $i ) $u[ (int) $i ] = 1;
+	if ( ! empty( $map['pcatm'][ $slug ] ) ) foreach ( $map['pcatm'][ $slug ] as $i ) $u[ (int) $i ] = 1;   /* 分類だけを保存先にした写真（2026/12/09） */
 	return array_keys( $u );
 }
 endif;
@@ -725,6 +741,7 @@ function ymkrf_media_product_folders( $map ) {
 			if ( isset( $prod[ $it['id'] ] ) ) foreach ( $prod[ $it['id'] ] as $i ) $u[ $i ] = 1;
 			if ( $th === '' && $it['thumb'] && ! $it['draft'] ) $th = $it['thumb'];
 		}
+		if ( ! empty( $map['pcatm'][ $k ] ) ) foreach ( $map['pcatm'][ $k ] as $i ) $u[ $i ] = 1;   /* 2026/12/09 */
 		$groups[ $k ]['n'] = count( $u ); $groups[ $k ]['thumb'] = $th;
 	}
 	/* （2026/10/23 ユーザー「商品はまずアイテムごと（トイレやキッチン）に分けてその中でも商品ごとにしてほしい」）
@@ -782,12 +799,15 @@ function ymkrf_media_product_folders( $map ) {
 	      <span class="ymkrf-mf__name"><?php echo esc_html( $g['name'] ); ?>の写真ぜんぶ</span>
 	      <span class="ymkrf-mf__cnt"><span class="ymkrf-mf__n" style="color:#fe3301"><?php echo esc_html( number_format_i18n( $g['n'] ) ); ?>枚</span></span></a>
 	  </div>
+	  <?php /* 換気扇・レンジフードは、商品ごとのフォルダを作らない（2026/12/09 ユーザー「換気扇・レンジフードのフォルダまでで」） */
+	  if ( ! in_array( $pcat, ymkrf_media_flat_cats(), true ) ) : ?>
 	  <h2 class="ymkrf-mf__h2">商品からえらぶ <span style="font-weight:400;color:#787878;font-size:12.5px"><?php echo (int) count( $g['items'] ); ?>商品</span></h2>
 	  <div class="ymkrf-pf__grid">
 	    <?php foreach ( $g['items'] as $it ) {
 	      $card( admin_url( 'upload.php?ymkrf_prod=' . $it['id'] . '&mode=list' ), $it['title'], $it['maker'], $it['n'], $it['thumb'], '写真なし', $it['draft'] );
 	    } ?>
 	  </div>
+	  <?php endif; ?>
 	<?php endif; ?>
 	  <p class="ymkrf-mf__foot">写真が<b>どの商品の欄で使われているか</b>で分けています。1枚の写真を2つの商品で使っていれば、両方に出ます。<br>
 	    写真そのものは動かしていないので、<b>写真のURLは変わりません</b>。</p>

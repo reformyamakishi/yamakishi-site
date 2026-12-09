@@ -65,7 +65,7 @@ function ymkrf_crumb_ld( $crumbs ) {
 }
 endif;
 
-if ( ! defined( 'YMKRF_VER' ) ) define( 'YMKRF_VER', '5.8.9' );   // ファイル更新時はここを上げるとキャッシュが切れます
+if ( ! defined( 'YMKRF_VER' ) ) define( 'YMKRF_VER', '5.9.4' );   // ファイル更新時はここを上げるとキャッシュが切れます
 
 /* ============================================================
    1. CSS / JS の読み込み
@@ -1710,3 +1710,21 @@ function ymkrf_admin_preview_newtab( $actions ) {
 }
 add_filter( 'post_row_actions', 'ymkrf_admin_preview_newtab', 99 );
 add_filter( 'page_row_actions', 'ymkrf_admin_preview_newtab', 99 );
+
+/* ============================================================
+   ダッシュボードの左メニュー：「メディア」を「お問い合わせ」のすぐ下へ
+   （2026/12/09 ユーザー「ダッシュボードのメディアをお問合せの下に移動して」）
+   お問い合わせ（Contact Form 7・wpcf7）が無いときは、いつもの位置のまま
+   ============================================================ */
+add_filter( 'custom_menu_order', '__return_true' );
+add_filter( 'menu_order', function ( $order ) {
+	if ( ! is_array( $order ) ) return $order;
+	$media = array_search( 'upload.php', $order, true );
+	$cf7   = array_search( 'wpcf7', $order, true );
+	if ( $media === false || $cf7 === false ) return $order;
+	unset( $order[ $media ] );
+	$order = array_values( $order );
+	$cf7   = array_search( 'wpcf7', $order, true );
+	array_splice( $order, $cf7 + 1, 0, array( 'upload.php' ) );
+	return $order;
+}, 99 );

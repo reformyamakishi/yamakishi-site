@@ -2731,6 +2731,50 @@ add_filter( 'postbox_classes_ymkrf_works_postexcerpt', function ( $classes ) {
 	return $classes;
 } );
 
+/* いちばん下に「公開する（更新する）」「下書きとして保存」のボタン（2026/12/09 ユーザー
+   「公開ボタンを一番下に置いた方が施工事例を登録する専任者がわかりやすいと思う」）
+   ・押すと右の「公開」の枠のボタンを押したのと同じ（必須の確かめもそのまま効く）。右の枠もそのまま残す
+   ・スマホ（850px以下）でも出す（2026/12/09 ユーザー「モバイルでもそうしてほしい」）。
+     右の枠（公開・編集した人の記録）も下に来るので、ボタンはそれよりさらに下＝本当のいちばん下に置く（PCも同じ。12/09） */
+$ymkrf_works_bottom_btns = function () {
+	$s = get_current_screen();
+	if ( ! $s || $s->post_type !== 'ymkrf_works' ) return;
+	?>
+	<style>
+	  #ymkrf-bottom-act{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:12px;
+	    margin:4px 0 24px;padding:16px 20px;background:#fff;border:1px solid #c3c4c7;border-radius:8px}
+	  #ymkrf-bottom-act .ymkrf-bottom-act__note{margin-right:auto;font-size:13px;color:#50575e}
+	  #ymkrf-bottom-act .button{min-height:44px;padding:0 22px;font-size:15px}
+	  #ymkrf-bottom-act .button-primary{min-width:200px;font-weight:700}
+	  #post-body.columns-2 > #ymkrf-bottom-act{order:4;margin:12px 0 24px}
+	  @media (max-width:850px){
+	    #ymkrf-bottom-act{justify-content:stretch;padding:14px}
+	    #ymkrf-bottom-act .ymkrf-bottom-act__note{width:100%;margin:0}
+	    #ymkrf-bottom-act .button{flex:1 1 100%;width:100%;min-height:48px;font-size:16px}
+	  }
+	</style>
+	<script>
+	jQuery(function ($) {
+	  var $pub = $('#publish'), $draft = $('#save-post');
+	  if (!$pub.length || !$('#postbox-container-2').length) return;
+	  var $bar = $('<div id="ymkrf-bottom-act">' +
+	    '<span class="ymkrf-bottom-act__note">入力が終わったら、ここから保存できます。</span></div>');
+	  if ($draft.length && $draft.is(':visible')) {
+	    $('<button type="button" class="button">').text($draft.val() || '下書きとして保存')
+	      .on('click', function () { $draft.trigger('click'); }).appendTo($bar);
+	  }
+	  $('<button type="button" class="button button-primary">').text(($pub.val() || '公開') === '公開' ? '公開する' : $pub.val())
+	    .on('click', function () { $pub.trigger('click'); }).appendTo($bar);
+	  /* PCもスマホも、右の枠（公開など）よりも下＝いちばん下 */
+	  $('#post-body').append($bar);
+	});
+	</script>
+	<?php
+};
+/* 2026/12/09 ユーザー「公開の箇所自体を下に持ってこれない？」→ 「公開」の枠そのものをいちばん下に移したので、このボタンは出さない（2つ並ぶため） */
+// add_action( 'admin_footer-post.php', $ymkrf_works_bottom_btns );
+// add_action( 'admin_footer-post-new.php', $ymkrf_works_bottom_btns );
+
 /* 入力画面をスマホ・PCどちらでも見やすく（2026/12/07 ユーザー「モバイルからもPCからも見えやすくレスポンシブにならない？」）
    ・PC：左の見出しの幅を決めて、右の欄がはみ出さないように（見出しが1文字ずつ縦に折れていたのを直す）
    ・スマホ（782px以下）：見出しを欄の上に。欄は横いっぱい。箇所の札は2列で押しやすく。文字は16px（iPhoneで勝手に拡大しない） */
@@ -2798,14 +2842,21 @@ add_action( 'admin_head', function () {
 	    .post-type-ymkrf_works .ymkrf-photo__btns .button{width:100%;height:44px;font-size:15px}
 	  }
 
-	  /* スマホ・タブレットでは「公開」「編集した人の記録」など右の列を、いちばん下へ（2026/12/07 ユーザー指示）。
-	     WordPressは850px以下で1列になり、右の列が入力欄より上に来るため */
-	  @media (max-width:850px){
-	    #post-body.columns-2{display:flex;flex-direction:column}
-	    #post-body.columns-2 #post-body-content{order:1}
-	    #post-body.columns-2 #postbox-container-2{order:2}
-	    #post-body.columns-2 #postbox-container-1{order:3;margin-top:8px}
-	  }
+	  /* 「公開」「編集した人の記録」など右の列を、いちばん下へ（2026/12/07 ユーザー指示）。
+	     2026/12/09 ユーザー「PCもモバイルもすべてのもの、施工事例登録の状態は同じにして」→ PCでも同じ1列の並びに：
+	     タイトル → ディスクリプション → 施工データ → 公開・編集した人の記録 → いちばん下のボタン */
+	  /* （WordPressは画面の幅で columns-1／columns-2 を切りかえるので、どちらでも効くように #post-body に付ける） */
+	  #post-body.metabox-holder{display:flex;flex-direction:column;margin-right:0 !important}
+	  #post-body.metabox-holder #post-body-content{order:1;float:none;width:100%}
+	  #post-body.metabox-holder #postbox-container-2{order:2;float:none;width:100%}
+	  #post-body.metabox-holder #postbox-container-1{order:3;float:none;width:100% !important;margin:8px 0 0 !important}
+	  #post-body.metabox-holder > br.clear{display:none}
+	  /* 「公開」の枠そのものを、いちばん下に（2026/12/09 ユーザー「公開の箇所自体を下に持ってこれない？」）。
+	     右の列の中でも「編集した人の記録」などより下に並べる */
+	  #post-body.metabox-holder #side-sortables{display:flex;flex-direction:column;min-height:0;width:auto}
+	  #post-body.metabox-holder #side-sortables > .postbox{order:1}
+	  #post-body.metabox-holder #side-sortables > #submitdiv{order:99;margin-bottom:24px}
+	  #submitdiv #publish{min-height:44px;padding:0 28px;font-size:15px;font-weight:700}
 	</style>';
 }, 20 );
 
