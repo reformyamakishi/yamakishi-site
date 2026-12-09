@@ -736,3 +736,4 @@
 .p-price__links2{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
 .p-price__links2 .p-price__link{ font-size:14px; padding:0 8px; }
 .p-price__links2 .p-price__link::before{ content:none; }
+

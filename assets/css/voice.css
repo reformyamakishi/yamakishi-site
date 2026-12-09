@@ -736,3 +736,29 @@
 @media (prefers-reduced-motion:reduce){
   .p-pagecta__charabox .p-pagecta__chara{ animation:none; }
 }
+
+/* 「まずは、お困りごとから」（とんとこトンのアニメーションのあるところ）のボタンの文字を、大きく目立つように
+   （2026/12/09 ユーザー「来店して現物を見るやLINEで相談するの文字、もっと大きく目立つようにして」） */
+.p-pagecta--chara .c-cta__name{ font-size:20px; letter-spacing:.02em; line-height:1.35; }
+.p-pagecta--chara .c-cta--rsv .c-cta__name,
+.p-pagecta--chara .c-cta--line .c-cta__name{ font-size:22px; text-shadow:0 1px 2px rgba(0,0,0,.18); }
+.p-pagecta--chara .c-cta--tel .c-cta__name{ font-size:clamp(18px,1.6vw,22px); }
+.p-pagecta--chara .c-cta__sub{ font-size:13px; }
+@media (max-width:600px){
+  .p-pagecta--chara .c-cta__name{ font-size:18px; }
+  .p-pagecta--chara .c-cta--rsv .c-cta__name,
+  .p-pagecta--chara .c-cta--line .c-cta__name{ font-size:20px; }
+  .p-pagecta--chara .c-cta--tel .c-cta__name{ font-size:20px; }
+}
+/* マーク（アイコン）も大きく（2026/12/09 ユーザー「マークも大きくして」） */
+.p-pagecta--chara .c-cta__ico{ width:50px; height:50px; }
+.p-pagecta--chara .c-cta__ico svg{ width:28px; height:28px; }
+@media (max-width:600px){
+  .p-pagecta--chara .c-cta__ico{ width:44px; height:44px; }
+  .p-pagecta--chara .c-cta__ico svg{ width:24px; height:24px; }
+}
+/* 電話番号をもっと大きく（2026/12/09 ユーザー「電話番号もっと大きく」） */
+.p-pagecta--chara .c-cta--tel .c-cta__name{ font-size:clamp(22px,2vw,27px); letter-spacing:0; font-weight:900; }
+@media (max-width:600px){
+  .p-pagecta--chara .c-cta--tel .c-cta__name{ font-size:26px; }
+}
