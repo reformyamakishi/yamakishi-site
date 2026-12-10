@@ -274,6 +274,92 @@ function ymkrf_slug_guess( $post_id ) {
 }
 
 
+/** 換気扇・レンジフードは、題名（ダッシュボードの一覧などに出る名前）を「商品名 品番」に
+ *  （2026/12/10 ユーザー「登録ページのタイトルは何故かえないの？」。幅75cm・90cm が同じ名前で並んで見分けにくいため） */
+function ymkrf_slug_title_with_model( $post_id, $name ) {
+	$cat = function_exists( 'ymkrf_product_current_cat' ) ? ymkrf_product_current_cat( $post_id ) : '';
+	if ( $cat !== 'ventilation' ) return $name;
+	return ymkrf_vent_name_maker_model( $post_id, $name );
+}
+
+/** 換気扇のメーカー名（メーカーの分類の名前。無ければ ''） */
+function ymkrf_vent_maker_name( $post_id ) {
+	$ts = get_the_terms( $post_id, 'ymkrf_maker' );
+	return ( $ts && ! is_wp_error( $ts ) ) ? trim( (string) $ts[0]->name ) : '';
+}
+
+/**
+ * 「商品名 メーカー名 品番」
+ * （2026/12/10 ユーザー「タイトル品番の前にメーカー名入れて」。題名・ページの見出し・検索の題名で同じ形にします）
+ */
+function ymkrf_vent_name_maker_model( $post_id, $name ) {
+	$name = trim( (string) $name );
+	$mo   = trim( (string) get_post_meta( $post_id, '_ymkrf_model', true ) );
+	$mk   = ymkrf_vent_maker_name( $post_id );
+	$tail = array();
+	if ( $mk !== '' && mb_stripos( $name, $mk ) === false ) $tail[] = $mk;
+	if ( $mo !== '' && stripos( $name, $mo ) === false ) $tail[] = $mo;
+	return $tail ? $name . ' ' . implode( ' ', $tail ) : $name;
+}
+
+/* すでに登録ずみのレンジフードの題名も、1回だけ「商品名 品番」にそろえます（2026/12/10） */
+add_action( 'admin_init', function () {
+	if ( get_option( 'ymkrf_vent_title_v1' ) === '1' ) return;
+	if ( ! post_type_exists( 'ymkrf_product' ) ) return;
+	$ids = get_posts( array( 'post_type' => 'ymkrf_product', 'post_status' => 'any', 'posts_per_page' => -1, 'fields' => 'ids',
+	                         'tax_query' => array( array( 'taxonomy' => 'ymkrf_product_cat', 'field' => 'slug', 'terms' => 'ventilation' ) ) ) );
+	foreach ( (array) $ids as $id ) {
+		$name = trim( (string) get_post_meta( $id, '_ymkrf_name', true ) );
+		if ( $name === '' ) continue;
+		$t = ymkrf_slug_title_with_model( $id, $name );
+		if ( $t !== get_post_field( 'post_title', $id ) ) {
+			global $wpdb;   /* URLや保存のしくみを動かさないよう、題名だけを直接直します */
+			$wpdb->update( $wpdb->posts, array( 'post_title' => $t ), array( 'ID' => (int) $id ) );
+			clean_post_cache( (int) $id );
+		}
+	}
+	update_option( 'ymkrf_vent_title_v1', '1', false );
+} );
+
+/* 題名に、品番の前のメーカー名を1回だけ足します（2026/12/10 ユーザー「タイトル品番の前にメーカー名入れて」）。
+   下書きもふくみます。URLや更新日時は動かしません */
+add_action( 'admin_init', function () {
+	if ( get_option( 'ymkrf_vent_title_v2' ) === '1' ) return;
+	if ( ! post_type_exists( 'ymkrf_product' ) ) return;
+	update_option( 'ymkrf_vent_title_v2', '1', false );
+	$ids = get_posts( array( 'post_type' => 'ymkrf_product', 'post_status' => 'any', 'posts_per_page' => -1, 'fields' => 'ids',
+	                         'tax_query' => array( array( 'taxonomy' => 'ymkrf_product_cat', 'field' => 'slug', 'terms' => 'ventilation' ) ) ) );
+	global $wpdb;
+	foreach ( (array) $ids as $id ) {
+		$name = trim( (string) get_post_meta( $id, '_ymkrf_name', true ) );
+		if ( $name === '' ) continue;
+		$t = ymkrf_vent_name_maker_model( $id, $name );
+		if ( $t !== get_post_field( 'post_title', $id ) ) {
+			$wpdb->update( $wpdb->posts, array( 'post_title' => $t ), array( 'ID' => (int) $id ) );
+			clean_post_cache( (int) $id );
+		}
+	}
+} );
+
+/* 換気扇・レンジフードのURLを、1回だけ自動（ventilation-メーカー-品番）にそろえます
+   （2026/12/10 ユーザー「はい」。4件とも手で入れた状態で、ventilation- が無い・ハイフンが抜けているものがあったため）。
+   前のURLは WordPress が覚えていて、新しいURLへ自動で移ります */
+add_action( 'admin_init', function () {
+	if ( get_option( 'ymkrf_vent_slug_v1' ) === '1' ) return;
+	if ( ! post_type_exists( 'ymkrf_product' ) ) return;
+	update_option( 'ymkrf_vent_slug_v1', '1', false );
+	$ids = get_posts( array( 'post_type' => 'ymkrf_product', 'post_status' => 'any', 'posts_per_page' => -1, 'fields' => 'ids',
+	                         'tax_query' => array( array( 'taxonomy' => 'ymkrf_product_cat', 'field' => 'slug', 'terms' => 'ventilation' ) ) ) );
+	foreach ( (array) $ids as $id ) {
+		if ( trim( (string) get_post_meta( $id, '_ymkrf_model', true ) ) === '' ) continue;   /* 品番が無いものはさわらない */
+		update_post_meta( $id, '_ymkrf_slug_auto', '1' );
+		$g = ymkrf_slug_guess( $id );
+		if ( $g['slug'] !== '' && $g['slug'] !== get_post_field( 'post_name', $id ) ) {
+			wp_update_post( array( 'ID' => (int) $id, 'post_name' => $g['slug'] ) );
+		}
+	}
+} );
+
 /* ============================================================
    3. 保存のとき（題名とURL）
    ============================================================ */
@@ -315,6 +401,7 @@ add_action( 'save_post_ymkrf_product', function ( $post_id ) {
 
 	/* ---- 題名を「商品名」にそろえます ---- */
 	$name = trim( (string) get_post_meta( $post_id, '_ymkrf_name', true ) );
+	if ( $name !== '' ) $name = ymkrf_slug_title_with_model( $post_id, $name );
 	if ( $name !== '' && $name !== get_post_field( 'post_title', $post_id ) ) {
 		$busy = true;
 		wp_update_post( array( 'ID' => $post_id, 'post_title' => $name ) );

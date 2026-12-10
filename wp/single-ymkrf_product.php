@@ -122,8 +122,18 @@ if ( $cat && $cat->slug === 'pack4' ) {
     <h1 class="p-prd__title">
       <?php if ( $d['grade'] ) : ?><span class="p-prd__grade">【<?php echo esc_html( $d['grade'] ); ?>】</span><?php endif; ?>
       <?php echo esc_html( $d['name'] ); ?>
+      <?php /* 換気扇・レンジフードは、商品名のうしろに品番（2026/12/10 ユーザー「タイトルの後に型番ね」） */
+      if ( ! empty( $d['model'] ) && function_exists( 'ymkrf_product_current_cat' ) && ymkrf_product_current_cat( get_the_ID() ) === 'ventilation'
+           && stripos( (string) $d['name'], (string) $d['model'] ) === false ) : ?>
+        <span class="p-prd__namemodel"><?php
+          /* 品番の前にメーカー名（2026/12/10 ユーザー「タイトル品番の前にメーカー名入れて」） */
+          $ymkrf_mk = function_exists( 'ymkrf_vent_maker_name' ) ? ymkrf_vent_maker_name( get_the_ID() ) : '';
+          if ( $ymkrf_mk !== '' && mb_stripos( (string) $d['name'], $ymkrf_mk ) === false ) echo esc_html( $ymkrf_mk ) . ' ';
+          echo esc_html( $d['model'] ); ?></span>
+      <?php endif; ?>
       <?php if ( $d['sub'] ) : ?><span class="p-prd__namesub"><?php echo esc_html( $d['sub'] ); ?></span><?php endif; ?>
     </h1>
+    <style>.p-prd__namemodel{display:inline-block;margin-left:.35em;font-size:.72em;font-weight:800;letter-spacing:.02em;color:var(--ink-sub,#6b615c);vertical-align:.08em}</style>
 
     <div class="p-prd__meta">
       <?php
@@ -760,6 +770,11 @@ if ( function_exists( 'ymkrf_catalog_card' ) ) {
   </div>
 </section>
 <?php endif; ?>
+
+<?php /* 換気扇・レンジフードの商品ページの下に、ほかの換気扇のページへのバナー3つ（2026/12/10 ユーザー指示。inc/functions-vent.php） */
+if ( function_exists( 'ymkrf_vent_banners' ) && function_exists( 'ymkrf_product_current_cat' ) && ymkrf_product_current_cat( get_the_ID() ) === 'ventilation' ) {
+	ymkrf_vent_banners();
+} ?>
 
 <!-- =========== 施工事例 ===========
      その商品の施工事例を3件出します。

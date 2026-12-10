@@ -575,6 +575,20 @@ if ( $slug === 'ecocute' ) {
 	}
 }
 
+/* 換気扇・レンジフード：浴室・脱衣所の暖房機があるときだけ、キッチンのレンジフードと分けて出します
+   （2026/12/10 ユーザー「キッチンのレンジフードとわけてほしい」「順序も」。並びはダッシュボードで動かした順） */
+if ( $slug === 'ventilation' && function_exists( 'ymkrf_vent_product_key' ) ) {
+	$g_kit  = array();
+	$g_bath = array();
+	foreach ( $q->posts as $_p ) {
+		if ( ymkrf_vent_product_key( $_p->ID ) === 'bath' ) $g_bath[] = $_p; else $g_kit[] = $_p;
+	}
+	if ( $g_bath ) {
+		if ( $g_kit ) $groups[] = array( 'ttl' => 'キッチンのレンジフード', 'sub' => '', 'posts' => $g_kit );
+		$groups[] = array( 'ttl' => '浴室・脱衣所の暖房機', 'sub' => '', 'posts' => $g_bath );
+	}
+}
+
 /* トイレ以外、または上でうまく分けられなかったときは、まとめて1つに */
 if ( ! $groups ) {
 	$groups[] = array( 'ttl' => '', 'sub' => '', 'posts' => $q->posts );
@@ -1254,6 +1268,15 @@ if ( ! empty( $pn['items'] ) ) :
 
   </div>
 </section>
+
+<!-- =========== 換気扇の案内ページ（トイレ・浴室・部屋）へのバナー ===========
+     換気扇・レンジフードの一覧だけに出ます。
+     （2026/12/10 ユーザー「フロントのレンジフード一覧にも、トイレの換気扇とかの3つ入れて」） -->
+<?php
+if ( $slug === 'ventilation' && function_exists( 'ymkrf_vent_banners' ) ) {
+	ymkrf_vent_banners();
+}
+?>
 
 <!-- =========== お役立ち情報（コラム） ===========
      記事は、ダッシュボードの「コラム」から追加してください。

@@ -127,6 +127,28 @@ add_filter( 'document_title_parts', function ( $parts ) {
 	return $parts;
 }, 20 );
 
+/* 換気扇・レンジフードの題名は「商品名 品番」（2026/12/09 ユーザー「タイトルに型番入れてみて」「タイトルの後に型番ね」）。
+   例：「スリム型シロッコファン VUA-751AD | リフォームヤマキシ」。幅75cm・90cm など同じ商品名でも、品番で別の題名になります。
+   SEO SIMPLE PACK が題名を上書きするので、そちらにも同じ題名を渡します（og:title も） */
+function ymkrf_seo_vent_title() {
+	if ( ! is_singular( 'ymkrf_product' ) ) return '';
+	$id = get_queried_object_id();
+	if ( ! $id || ! function_exists( 'ymkrf_product_current_cat' ) || ymkrf_product_current_cat( $id ) !== 'ventilation' ) return '';
+	$b = ymkrf_seo_bits( $id );
+	if ( function_exists( 'ymkrf_vent_name_maker_model' ) ) return ymkrf_vent_name_maker_model( $id, $b['name'] );   /* 商品名 メーカー名 品番 */
+	$t = $b['name'];
+	if ( $b['model'] !== '' && stripos( $t, $b['model'] ) === false ) $t .= ' ' . $b['model'];
+	return $t;
+}
+add_filter( 'document_title_parts', function ( $parts ) {
+	$t = ymkrf_seo_vent_title();
+	if ( $t !== '' ) $parts['title'] = $t;
+	return $parts;
+}, 30 );
+add_filter( 'pre_get_document_title', function ( $title ) { $t = ymkrf_seo_vent_title(); return $t !== '' ? $t . ' | ' . get_bloginfo( 'name' ) : $title; }, 99 );
+add_filter( 'ssp_output_title',       function ( $title ) { $t = ymkrf_seo_vent_title(); return $t !== '' ? $t . ' | ' . get_bloginfo( 'name' ) : $title; }, 99 );
+add_filter( 'ssp_output_og_title',    function ( $title ) { $t = ymkrf_seo_vent_title(); return $t !== '' ? $t . ' | ' . get_bloginfo( 'name' ) : $title; }, 99 );
+
 /* 分類ページ（一覧）の題名 */
 add_filter( 'document_title_parts', function ( $parts ) {
 

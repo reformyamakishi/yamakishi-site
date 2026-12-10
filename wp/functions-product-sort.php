@@ -35,12 +35,25 @@ function ymkrf_sortable_cats() {
 	/* キッチン・お風呂・トイレ・洗面化粧台は、グレード順（価格の安い順）で自動で並ぶようにしたので外しました
 	   （2026/10/27 ユーザー「パック商品となっているトイレ、キッチン、バス、洗面化粧台なんですが、
 	     番号設定なしにして、ZからA最後プレミアムの順（価格が安い順）にして」） */
-	return array( 'cooktop', 'pack4' );
+	/* 換気扇・レンジフードも足しました（2026/12/10 ユーザー「キッチンのレンジフードとわけてほしい」「順序も」） */
+	return array( 'cooktop', 'pack4', 'ventilation' );
 }
 
 /** グレード順（J → … → A → S → SS → SSS → プレミアム、同じなら価格の安い順）で自動で並べる分類 */
 function ymkrf_grade_sorted_cats() {
 	return array( 'kitchen', 'bathroom', 'toilet', 'lavatory' );
+}
+
+/**
+ * 同じ分類の中の「区分」。区分ごとに 1, 2, 3 … と順序をふります。
+ * 換気扇・レンジフードは「キッチンのレンジフード」と「浴室・脱衣所の暖房機」で分けます。
+ * ほかの分類は区分なし（''）＝分類の中で通し番号のままです。
+ * （2026/12/10 ユーザー「換気扇増やす予定なので、序列は区分ごとにして。だからいま入っている高須は１になるね」）
+ */
+function ymkrf_sort_group_of( $post_id ) {
+	if ( ! function_exists( 'ymkrf_vent_product_key' ) ) return '';
+	if ( ! has_term( 'ventilation', 'ymkrf_product_cat', $post_id ) ) return '';
+	return ymkrf_vent_product_key( $post_id ) === 'bath' ? 'vent-bath' : 'vent-kitchen';
 }
 
 /**
@@ -99,7 +112,7 @@ jQuery(function ($) {
   }
 
   \$list.sortable({
-    items: '> tr',
+    items: '> tr:not(.ymkrf-vgrp-head)',   /* 換気扇のまとまりの見出し行は動かしません */
     axis: 'y',
     cursor: 'move',
     opacity: 0.8,
@@ -114,6 +127,9 @@ jQuery(function ($) {
     },
     start: function () { \$msg.hide(); },
     update: function () {
+
+      /* 換気扇：ちがうまとまりに入れてしまっても、元のまとまりにもどします */
+      if (window.ymkrfVentRegroup) window.ymkrfVentRegroup();
 
       var ids = \$list.find('> tr').map(function () {
         return (this.id || '').replace('post-', '');
@@ -131,8 +147,12 @@ jQuery(function ($) {
         if (res && res.success) {
           say('並び順を保存しました。', true);
           /* 左の「順序」の番号も、並べかえた順に付け直します（2026/10/14） */
-          \$list.find('> tr').each(function (i) {
-            \$(this).find('td.column-ymkrf_order').html('<b>' + (i + 1) + '</b>');
+          /* 区分の見出し行（換気扇）があれば、そこで1から数えなおします */
+          var no = 0;
+          \$list.find('> tr').each(function () {
+            if (\$(this).hasClass('ymkrf-vgrp-head')) { no = 0; return; }
+            no++;
+            \$(this).find('td.column-ymkrf_order').html('<b>' + no + '</b>');
           });
         }
         else say('保存できませんでした。画面を読み込み直してください。', false);
@@ -188,7 +208,8 @@ add_action( 'wp_ajax_ymkrf_product_sort', function () {
 	if ( ! $ids ) wp_send_json_error( 'からっぽです' );
 
 	global $wpdb;
-	$n = 0;
+	$n   = 0;
+	$cnt = array();   // 区分ごとの番号
 
 	foreach ( $ids as $i => $id ) {
 
@@ -196,7 +217,9 @@ add_action( 'wp_ajax_ymkrf_product_sort', function () {
 		if ( ! $p || $p->post_type !== 'ymkrf_product' ) continue;
 		if ( ! current_user_can( 'edit_post', $id ) ) continue;
 
-		$order = $i + 1;
+		$grp = ymkrf_sort_group_of( $id );
+		$cnt[ $grp ] = isset( $cnt[ $grp ] ) ? $cnt[ $grp ] + 1 : 1;
+		$order = $cnt[ $grp ];
 		if ( (int) $p->menu_order === $order ) continue;
 
 		/* wp_update_post を使わないのは、更新日時や版（リビジョン）を
@@ -257,6 +280,13 @@ function ymkrf_product_put_top( $post_id ) {
 		) ),
 	) );
 	if ( ! $ids ) return;
+
+	/* 区分があるとき（換気扇）は、同じ区分の商品だけで番号をふります */
+	$my_grp = ymkrf_sort_group_of( $post_id );
+	$ids    = array_values( array_filter( $ids, function ( $id ) use ( $my_grp ) {
+		return ymkrf_sort_group_of( $id ) === $my_grp;
+	} ) );
+	if ( ! $ids ) $ids = array( $post_id );
 
 	/* いまの並び順（商品ページと同じ決めかた）で ならべます */
 	$rank = array();

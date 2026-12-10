@@ -133,6 +133,9 @@ require_once get_stylesheet_directory() . '/inc/functions-voice-mail.php';
 /* ↓ 写真の名前をそろえる下見の画面。終わったらこの行とファイルを消してください */
 require_once get_stylesheet_directory() . '/inc/functions-media-rename.php';
 
+/* 換気扇のご案内ページ（トイレ・洗面所／浴室・脱衣所／部屋の換気扇）と、レンジフードのページの下のバナー（2026/12/10） */
+require_once get_stylesheet_directory() . '/inc/functions-vent.php';
+
 /* アイキャッチ画像を使えるようにする */
 add_action( 'after_setup_theme', function () {
 	add_theme_support( 'title-tag' );
