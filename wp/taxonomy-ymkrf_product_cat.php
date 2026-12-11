@@ -577,15 +577,15 @@ if ( $slug === 'ecocute' ) {
 
 /* 換気扇・レンジフード：浴室・脱衣所の暖房機があるときだけ、キッチンのレンジフードと分けて出します
    （2026/12/10 ユーザー「キッチンのレンジフードとわけてほしい」「順序も」。並びはダッシュボードで動かした順） */
-if ( $slug === 'ventilation' && function_exists( 'ymkrf_vent_product_key' ) ) {
-	$g_kit  = array();
-	$g_bath = array();
-	foreach ( $q->posts as $_p ) {
-		if ( ymkrf_vent_product_key( $_p->ID ) === 'bath' ) $g_bath[] = $_p; else $g_kit[] = $_p;
-	}
-	if ( $g_bath ) {
-		if ( $g_kit ) $groups[] = array( 'ttl' => 'キッチンのレンジフード', 'sub' => '', 'posts' => $g_kit );
-		$groups[] = array( 'ttl' => '浴室・脱衣所の暖房機', 'sub' => '', 'posts' => $g_bath );
+if ( $slug === 'ventilation' && function_exists( 'ymkrf_vent_product_group' ) ) {
+	/* キッチン／浴室暖房機／脱衣所冷風暖房機（2026/12/11）。キッチン以外があるときだけ見出しを付けて分けます */
+	$g_vent = array();
+	foreach ( ymkrf_vent_group_labels() as $_gk => $_gl ) $g_vent[ $_gk ] = array();
+	foreach ( $q->posts as $_p ) $g_vent[ ymkrf_vent_product_group( $_p->ID ) ][] = $_p;
+	if ( $g_vent['bath'] || $g_vent['dress'] ) {
+		foreach ( ymkrf_vent_group_labels() as $_gk => $_gl ) {
+			if ( $g_vent[ $_gk ] ) $groups[] = array( 'ttl' => $_gl, 'sub' => '', 'posts' => $g_vent[ $_gk ] );
+		}
 	}
 }
 
@@ -1277,6 +1277,12 @@ if ( $slug === 'ventilation' && function_exists( 'ymkrf_vent_banners' ) ) {
 	ymkrf_vent_banners();
 }
 ?>
+<?php if ( $slug === 'ventilation' ) : /* 商品写真は切らずに全体を見せます（2026/12/11 ユーザー「サムネ写真もっと引きで全体写して」） */ ?>
+<style>
+  .p-cat__cardph{background:#fff}
+  .p-cat__cardph img{object-fit:contain;padding:10px;box-sizing:border-box}
+</style>
+<?php endif; ?>
 
 <!-- =========== お役立ち情報（コラム） ===========
      記事は、ダッシュボードの「コラム」から追加してください。

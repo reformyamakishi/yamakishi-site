@@ -53,6 +53,7 @@ function ymkrf_grade_sorted_cats() {
 function ymkrf_sort_group_of( $post_id ) {
 	if ( ! function_exists( 'ymkrf_vent_product_key' ) ) return '';
 	if ( ! has_term( 'ventilation', 'ymkrf_product_cat', $post_id ) ) return '';
+	if ( function_exists( 'ymkrf_vent_product_group' ) ) return 'vent-' . ymkrf_vent_product_group( $post_id );   /* キッチン／浴室／脱衣所 */
 	return ymkrf_vent_product_key( $post_id ) === 'bath' ? 'vent-bath' : 'vent-kitchen';
 }
 

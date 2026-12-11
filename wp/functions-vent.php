@@ -20,6 +20,8 @@
  *   「参考」とし、現地調査・お見積り（無料）で確かめていただく書き方にしています。
  *   施工事例を登録・直すと、12時間以内に（保存したときにすぐ）数えなおします。
  *
+ *   /products/ventilation/range-hood/  キッチンのレンジフード交換（2026/12/11 追加）
+ *
  * ■ バナー
  *   ymkrf_vent_banners() … 3つのページへのカード。レンジフードの商品ページの下と、この3ページに出します。
  */
@@ -46,6 +48,17 @@ function ymkrf_vent_defs() {
 			'card'  => 'カラっとさせたい・寒くて億劫なバスタイムを解決！',
 			're'    => '/暖房|乾燥機|カワック|ドライファン|三乾王|バス乾/u',
 			'not'   => '/レンジフード|シロッコ|台所|キッチン|ユニットバス|浴槽/u',
+		),
+		/* キッチンのレンジフード（2026/12/11 ユーザー「キッチンの詳しく見るも、お見積もりします から入ってよ」→ 案内ページを作る）。
+		   バナーでは、ほかの3つとちがい「自分のカードの場所に入れる」形で出します（ymkrf_vent_kitchen_card） */
+		'kitchen' => array(
+			'slug'  => 'range-hood',
+			'title' => 'キッチンのレンジフード交換',
+			'short' => 'キッチンの換気扇',
+			'lead'  => '油汚れが落ちない・音が大きい・吸い込みが弱い。キッチンのレンジフード（換気扇）の交換を、取り外しから処分・取り付けまで承ります。',
+			'card'  => '最新のレンジフード',
+			're'    => '/レンジフード|シロッコ|プロペラファン|台所の換気扇|キッチンの換気扇/u',
+			'not'   => '/システムキッチン|キッチン本体|キッチン交換|キッチンリフォーム|ユニットバス|浴室|トイレ|便器|洗面/u',
 		),
 		'room' => array(
 			'slug'  => 'room-fan',
@@ -81,9 +94,9 @@ add_action( 'init', function () {
 }, 0 );   /* 商品のURLのルール（/products/分類/商品/）より先に入れる（あとだと商品として探して404になる） */
 /* ルールの作り直しは、ほかのルールがぜんぶそろってから（wp_loaded）1回だけ */
 add_action( 'wp_loaded', function () {
-	if ( get_option( 'ymkrf_vent_rewrite_v3' ) === '1' ) return;
+	if ( get_option( 'ymkrf_vent_rewrite_v4' ) === '1' ) return;
 	flush_rewrite_rules( false );
-	update_option( 'ymkrf_vent_rewrite_v3', '1', false );
+	update_option( 'ymkrf_vent_rewrite_v4', '1', false );
 } );
 
 add_filter( 'page_link', function ( $link, $post_id ) {
@@ -215,10 +228,36 @@ function ymkrf_vent_public_works( $key, $limit = 6 ) {
  * （題名・商品名で見分けます。レンジフードは ''）
  */
 function ymkrf_vent_product_key( $pid ) {
+	/* 登録画面で「種類」を選んであれば、それを使います（2026/12/11） */
+	$ty = (string) get_post_meta( $pid, '_ymkrf_vent_type', true );
+	if ( $ty === 'kitchen' ) return '';
+	if ( $ty === 'bath' || $ty === 'dress' ) return 'bath';
 	$txt = get_the_title( $pid ) . ' ' . (string) get_post_meta( $pid, '_ymkrf_name', true );
 	$d   = ymkrf_vent_defs();
 	if ( preg_match( $d['bath']['re'], $txt ) && ! preg_match( $d['bath']['not'], $txt ) ) return 'bath';
 	return '';
+}
+
+/**
+ * 一覧で分けるまとまり：kitchen（キッチンのレンジフード）／bath（浴室暖房機）／dress（脱衣所冷風暖房機）
+ * （2026/12/11 ユーザー「浴室専用でした。浴室暖房機にして。その下にいまから脱衣所冷風暖房機2機入れます」）
+ * 商品名に「脱衣所」か「冷風」があれば脱衣所のまとまりです。
+ */
+function ymkrf_vent_product_group( $pid ) {
+	$ty = (string) get_post_meta( $pid, '_ymkrf_vent_type', true );
+	if ( isset( ymkrf_vent_group_labels()[ $ty ] ) ) return $ty;   /* 登録画面で選んだ種類 */
+	if ( ymkrf_vent_product_key( $pid ) !== 'bath' ) return 'kitchen';
+	$txt = get_the_title( $pid ) . ' ' . (string) get_post_meta( $pid, '_ymkrf_name', true );
+	return preg_match( '/脱衣所|冷風/u', $txt ) ? 'dress' : 'bath';
+}
+
+/** まとまりの見出し（ダッシュボードの一覧・ホームページの一覧で同じ言葉） */
+function ymkrf_vent_group_labels() {
+	return array(
+		'kitchen' => 'キッチンのレンジフード',
+		'bath'    => '浴室暖房機',
+		'dress'   => '脱衣所冷風暖房機',
+	);
 }
 
 /**
@@ -229,6 +268,14 @@ function ymkrf_vent_kitchen_card() {
 	$vt  = get_term_by( 'slug', 'ventilation', 'ymkrf_product_cat' );
 	$url = ( $vt && ! is_wp_error( $vt ) ) ? get_term_link( $vt ) : home_url( '/products/' );
 	$img = '';
+	/* 飛び先は「キッチンのレンジフード交換」の案内ページ（公開していれば）。写真はそのページのアイキャッチ画像 */
+	$kp = ymkrf_vent_page_id( 'kitchen' );
+	if ( $kp && get_post_status( $kp ) === 'publish' ) {
+		$url = get_permalink( $kp );
+		if ( has_post_thumbnail( $kp ) ) {
+			return array( 'url' => $url, 'title' => 'キッチンの換気扇', 'card' => '最新のレンジフード', 'img' => get_the_post_thumbnail_url( $kp, 'medium_large' ), 'price' => '', 'key' => 'kitchen', 'photo' => 1 );
+		}
+	}
 	/* 写真：決めた写真（オプション ymkrf_vent_kitchen_img ＝メディアのID）。2026/12/10 ユーザーが選んだ写真 20413 */
 	$aid = (int) get_option( 'ymkrf_vent_kitchen_img', 20413 );
 	if ( $aid && wp_attachment_is_image( $aid ) ) {
@@ -254,7 +301,11 @@ function ymkrf_vent_banners( $skip = '', $heading = '' ) {
 		$skip    = ymkrf_vent_product_key( get_queried_object_id() );
 		$kitchen = ( $skip !== '' );
 	}
+	/* 3つの案内ページ（トイレ・浴室・部屋）でも、自分のカードの場所にレンジフードを入れます
+	   （2026/12/11 ユーザー「ほかの換気扇の交換も承りますの箇所にキッチンの詳しく見るがない」） */
+	if ( $skip !== '' && $skip !== 'kitchen' && ymkrf_vent_current_key() === $skip ) $kitchen = true;
 	foreach ( $d as $k => $v ) {
+		if ( $k === 'kitchen' ) continue;   /* キッチンは下の「入れかえ」のときだけ出します */
 		if ( $k === $skip ) {
 			if ( $kitchen ) $cards[] = ymkrf_vent_kitchen_card();
 			continue;
@@ -363,6 +414,27 @@ add_action( 'admin_init', function () {
 	update_option( 'ymkrf_vent_pages_v2', '1', false );
 }, 20 );
 
+/* 2026/12/11 キッチンのレンジフード交換のページを1回だけ作ります（アイキャッチはバナーと同じレンジフードの写真） */
+add_action( 'admin_init', function () {
+	if ( get_option( 'ymkrf_vent_pages_v3' ) === '1' ) return;
+	update_option( 'ymkrf_vent_pages_v3', '1', false );
+	if ( ymkrf_vent_page_id( 'kitchen' ) ) return;
+	$d    = ymkrf_vent_defs();
+	$body = ymkrf_vent_default_bodies();
+	$id = wp_insert_post( array(
+		'post_type'    => 'page',
+		'post_status'  => 'publish',
+		'post_title'   => $d['kitchen']['title'],
+		'post_name'    => $d['kitchen']['slug'],
+		'post_content' => $body['kitchen'],
+	) );
+	if ( $id && ! is_wp_error( $id ) ) {
+		update_post_meta( $id, '_ymkrf_vent_key', 'kitchen' );
+		$aid = (int) get_option( 'ymkrf_vent_kitchen_img', 20413 );
+		if ( $aid && wp_attachment_is_image( $aid ) ) set_post_thumbnail( $id, $aid );
+	}
+}, 21 );
+
 /** はじめに入れる本文（固定ページの本文。あとから自由に直せます） */
 function ymkrf_vent_default_bodies() {
 	$faq = function ( $rows ) {
@@ -396,6 +468,17 @@ function ymkrf_vent_default_bodies() {
 			. '<ul><li>いまの機種・天井の大きさ・電気の配線を見て、合う機種をご提案します</li>'
 			. '<li>取り外し・処分・取り付けまで、まとめて承ります</li>'
 			. '<li>ユニットバスの入れ替えとあわせてのご相談も承ります</li></ul>'
+			. $faq( $common_q ),
+		'kitchen' =>
+			'<h2>こんなお困りごとはありませんか？</h2>'
+			. '<ul><li>油汚れがこびりついて、掃除しても落ちない</li><li>音が大きくなった・ガタガタと異音がする</li>'
+			. '<li>吸い込みが弱く、においや煙が部屋に広がる</li><li>古いプロペラ式の換気扇から、新しいレンジフードにしたい</li></ul>'
+			. '<h2>交換の目安</h2>'
+			. '<p>レンジフードは、使いはじめてから10〜15年ほどが交換の目安といわれています。最近のレンジフードは、フィルターがなくお手入れがかんたんなものや、コンロと連動して自動で動くものもあります。</p>'
+			. '<h2>ヤマキシのレンジフード交換</h2>'
+			. '<ul><li>いまのレンジフードの大きさ・取り付け方・吊り戸棚を見て、合う機種をご提案します</li>'
+			. '<li>取り外し・処分・取り付けまで、まとめて承ります</li>'
+			. '<li>コンロやキッチンのリフォームとあわせてのご相談も承ります</li></ul>'
 			. $faq( $common_q ),
 		'room' =>
 			'<h2>こんなお困りごとはありませんか？</h2>'
@@ -448,7 +531,7 @@ function ymkrf_vent_admin_list_now() {
 /** 一覧の行に、どちらのまとまりかの目じるし */
 add_filter( 'post_class', function ( $classes, $class, $post_id ) {
 	if ( get_post_type( $post_id ) !== 'ymkrf_product' || ! ymkrf_vent_admin_list_now() ) return $classes;
-	$classes[] = ( ymkrf_vent_product_key( $post_id ) === 'bath' ) ? 'ymkrf-vgrp-bath' : 'ymkrf-vgrp-kitchen';
+	$classes[] = 'ymkrf-vgrp-' . ymkrf_vent_product_group( $post_id );
 	return $classes;
 }, 10, 3 );
 
@@ -465,10 +548,10 @@ add_action( 'admin_footer-edit.php', function () {
 	(function () {
 	  var list = document.getElementById('the-list');
 	  if (!list) return;
-	  var groups = [
-	    { key: 'kitchen', ttl: 'キッチンのレンジフード' },
-	    { key: 'bath',    ttl: '浴室・脱衣所の暖房機（換気扇・乾燥機）' }
-	  ];
+	  var groups = [];
+	  <?php foreach ( ymkrf_vent_group_labels() as $gk => $gl ) : ?>
+	  groups.push({ key: <?php echo wp_json_encode( $gk ); ?>, ttl: <?php echo wp_json_encode( $gl ); ?> });
+	  <?php endforeach; ?>
 	  function cols() {
 	    var h = document.querySelector('.wp-list-table thead tr');
 	    if (!h) return 8;
@@ -504,3 +587,44 @@ add_action( 'admin_footer-edit.php', function () {
 	</script>
 	<?php
 } );
+
+
+/* ============================================================
+   商品の登録画面（換気扇・レンジフード）で「種類」を選べるようにします。
+   ダッシュボードの一覧の分け方・並び順の区分に使います。ホームページには出しません。
+   選んでいないときは、商品名から自動で決めます（「脱衣所」「冷風」→脱衣所、「暖房」「乾燥機」など→浴室、ほか→キッチン）。
+   （2026/12/11 ユーザー「換気扇の登録ぺージに3種類はいっているので、登録する際に選べるようにして。オープンには見せなくてOK」）
+   ============================================================ */
+add_action( 'add_meta_boxes_ymkrf_product', function ( $post ) {
+	$cat = function_exists( 'ymkrf_product_current_cat' ) ? ymkrf_product_current_cat( $post->ID ) : '';
+	if ( $cat !== 'ventilation' ) return;
+	add_meta_box( 'ymkrf_vent_type_box', '換気扇の種類（ダッシュボードの分け方。ホームページには出ません）', function ( $post ) {
+		$now = (string) get_post_meta( $post->ID, '_ymkrf_vent_type', true );
+		if ( ! isset( ymkrf_vent_group_labels()[ $now ] ) ) {
+			$now = ( $post->post_status === 'auto-draft' ) ? '' : ymkrf_vent_product_group( $post->ID );
+		}
+		wp_nonce_field( 'ymkrf_vent_type', 'ymkrf_vent_type_nonce' );
+		echo '<div class="ymkrf-vtype">';
+		foreach ( ymkrf_vent_group_labels() as $k => $label ) {
+			echo '<label class="ymkrf-vtype__opt"><input type="radio" name="ymkrf_vent_type" value="' . esc_attr( $k ) . '"' . checked( $now, $k, false ) . '> ' . esc_html( $label ) . '</label>';
+		}
+		echo '</div>';
+		echo '<p class="description" style="margin:8px 0 0">選ばないときは、商品名から自動で決めます。</p>';
+		echo '<style>
+		  .ymkrf-vtype{display:flex;flex-wrap:wrap;gap:8px}
+		  .ymkrf-vtype__opt{display:inline-flex;align-items:center;gap:6px;padding:10px 14px;border:1px solid #c3c4c7;border-radius:8px;background:#fff;font-size:15px;font-weight:600;cursor:pointer}
+		  .ymkrf-vtype__opt:has(input:checked){border-color:#fe3301;background:#fff4f0;color:#c2410c}
+		  @media (max-width:782px){.ymkrf-vtype__opt{flex:1 1 100%}}
+		</style>';
+	}, 'ymkrf_product', 'normal', 'high' );
+} );
+
+/* 保存（並び順の「区分のいちばん上に入れる」より先に保存したいので、早めの順番で） */
+add_action( 'save_post_ymkrf_product', function ( $post_id ) {
+	if ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) return;
+	if ( ! isset( $_POST['ymkrf_vent_type_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['ymkrf_vent_type_nonce'] ) ), 'ymkrf_vent_type' ) ) return;
+	if ( ! current_user_can( 'edit_post', $post_id ) ) return;
+	$v = isset( $_POST['ymkrf_vent_type'] ) ? sanitize_key( wp_unslash( $_POST['ymkrf_vent_type'] ) ) : '';
+	if ( isset( ymkrf_vent_group_labels()[ $v ] ) ) update_post_meta( $post_id, '_ymkrf_vent_type', $v );
+	else delete_post_meta( $post_id, '_ymkrf_vent_type' );
+}, 5 );

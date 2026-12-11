@@ -93,6 +93,53 @@ foreach ( $cards as $slug => $c ) {
 	$ready[]    = $c;
 }
 
+/* ------------------------------------------------------------
+   上の表にない分類も、公開中の商品が1件でもあれば自動でカードを出します
+   （2026/12/11 ユーザー「このぺージってふえるよね？」「ここにいれないでどこで見せるの？」）
+   ・置き場所：エコキュートのあと、窓・断熱の前
+   ・説明の一行：ダッシュボードの「商品カテゴリ」の説明（空なら下の文）
+   ・写真：換気扇・レンジフードは、キッチンのレンジフードの写真。ほかは、その分類の新しい商品写真
+   ・出さない分類：外壁・屋根（専門サイト）、クロス・床（「内装・改装」にまとめている）、水まわり4点セット（上の大きなカード）
+   ------------------------------------------------------------ */
+$auto_skip  = array( 'outer-wall', 'interior', 'pack4' );
+$auto_desc  = array(
+	'ventilation' => 'キッチンのレンジフードから、浴室・脱衣所の暖房機まで。取り外し・処分・取り付けまで込みです。',
+	'cooktop'     => 'IHクッキングヒーター・ガスコンロの入れ替えを、工事費込みの価格で。',
+);
+$auto_cards = array();
+$all_terms  = get_terms( array( 'taxonomy' => 'ymkrf_product_cat', 'hide_empty' => true ) );
+foreach ( is_wp_error( $all_terms ) ? array() : $all_terms as $t ) {
+	if ( isset( $cards[ $t->slug ] ) || in_array( $t->slug, $auto_skip, true ) ) continue;
+	$ids = get_posts( array(
+		'post_type' => 'ymkrf_product', 'posts_per_page' => -1, 'fields' => 'ids', 'post_status' => 'publish',
+		'orderby' => 'date', 'order' => 'DESC',
+		'tax_query' => array( array( 'taxonomy' => 'ymkrf_product_cat', 'field' => 'term_id', 'terms' => $t->term_id ) ),
+	) );
+	if ( ! $ids ) continue;
+	$min = 0;
+	$img = '';
+	foreach ( $ids as $pid ) {
+		$v = (int) get_post_meta( $pid, '_ymkrf_total', true );
+		if ( ! $v ) $v = (int) get_post_meta( $pid, '_ymkrf_work', true ) + (int) get_post_meta( $pid, '_ymkrf_item', true );
+		if ( $v && ( ! $min || $v < $min ) ) $min = $v;
+		if ( $img === '' && has_post_thumbnail( $pid ) ) $img = get_the_post_thumbnail_url( $pid, 'medium_large' );
+	}
+	$cut = true;   /* 商品写真は切らずに全体を見せる（白い背景） */
+	if ( $t->slug === 'ventilation' ) {
+		$aid = (int) get_option( 'ymkrf_vent_kitchen_img', 20413 );
+		if ( $aid && wp_attachment_is_image( $aid ) ) { $img = wp_get_attachment_image_url( $aid, 'medium_large' ); $cut = false; }
+	}
+	$desc = trim( wp_strip_all_tags( (string) $t->description ) );
+	if ( $desc === '' ) $desc = isset( $auto_desc[ $t->slug ] ) ? $auto_desc[ $t->slug ] : $t->name . 'の交換を、取り外し・処分・取り付けまで込みの価格でご案内します。';
+	$auto_cards[] = array( 'ttl' => $t->name, 'photo' => '', 'img_url' => $img, 'cut' => $cut && $img !== '', 'desc' => $desc,
+	                       'slug' => $t->slug, 'count' => count( $ids ), 'min' => $min );
+}
+if ( $auto_cards ) {
+	$at = count( $ready );
+	foreach ( $ready as $i => $c ) { if ( $c['slug'] === 'window' ) { $at = $i; break; } }
+	array_splice( $ready, $at, 0, $auto_cards );
+}
+
 get_header();
 ?>
 
@@ -147,7 +194,10 @@ get_header();
 
             <?php $cut = ! empty( $c['cut'] ); ?>
             <div class="p-price__photo<?php echo $cut ? ' p-price__photo--cut' : ''; ?>">
-              <?php if ( $c['photo'] ) : ?>
+              <?php if ( ! empty( $c['img_url'] ) ) : /* 自動で足したカード（メディアの写真） */ ?>
+                <img class="<?php echo $cut ? 'p-price__img--cut' : ''; ?>" src="<?php echo esc_url( $c['img_url'] ); ?>"
+                     alt="<?php echo esc_attr( $c['ttl'] ); ?>のリフォーム" loading="lazy" decoding="async">
+              <?php elseif ( $c['photo'] ) : ?>
                 <picture>
                   <source srcset="<?php echo esc_url( $asset . '/assets/img/top/' . $c['photo'] . '.webp' ); ?>" type="image/webp">
                   <img class="<?php echo $cut ? 'p-price__img--cut' : ''; ?>"

@@ -205,7 +205,13 @@ if ( $cat && $cat->slug === 'pack4' ) {
         <img class="p-prd__leadton"
              src="<?php echo esc_url( get_stylesheet_directory_uri() . '/assets/img/character/char-hello.webp' ); ?>"
              width="120" height="120" alt="とんとこトン" loading="lazy" decoding="async">
-        <p class="p-prd__lead"><?php echo esc_html( ymkrf_seo_lead() ); ?></p>
+        <p class="p-prd__lead"><?php
+          /* 文ごとにまとめて折り返します（「石／川県」のように言葉の途中で切れないように）
+             （2026/12/11 ユーザー「上の方のテキストの改行の場所がおかしい」） */
+          foreach ( preg_split( '/(?<=。)/u', ymkrf_seo_lead(), -1, PREG_SPLIT_NO_EMPTY ) as $ymkrf_ls ) {
+            echo '<span class="p-prd__leadsen">' . esc_html( $ymkrf_ls ) . '</span>';
+          } ?></p>
+        <style>.p-prd__lead{word-break:auto-phrase}.p-prd__leadsen{display:inline-block}</style>
       </div>
     <?php endif; ?>
 

@@ -64,6 +64,10 @@ if ( function_exists( 'ymkrf_crumb_ld' ) ) {
       <?php endif; ?>
     </div>
 
+    <?php if ( $key === 'kitchen' ) : /* キッチン：商品と工事費込みの価格は、一覧ページへ */ ?>
+    <p class="p-vent__go"><a class="p-vent__back" href="<?php echo esc_url( $vurl ); ?>">レンジフードの商品・価格を見る ›</a></p>
+    <?php endif; ?>
+
     <div class="p-vent__body">
       <?php the_content(); ?>
     </div>
@@ -99,7 +103,7 @@ if ( function_exists( 'ymkrf_crumb_ld' ) ) {
 
 <section class="l-section" style="padding-top:0">
   <div class="l-wrap" style="text-align:center">
-    <a class="p-vent__back" href="<?php echo esc_url( $vurl ); ?>">キッチンのレンジフードを見る ›</a>
+    <a class="p-vent__back" href="<?php echo esc_url( $vurl ); ?>"><?php echo $key === 'kitchen' ? 'レンジフードの商品・価格を見る ›' : 'キッチンのレンジフードを見る ›'; ?></a>
   </div>
 </section>
 
@@ -122,6 +126,7 @@ if ( function_exists( 'ymkrf_crumb_ld' ) ) {
   .p-vent__price-lbl{margin:0;font-size:14px;font-weight:800;color:var(--brand-dark,#c2410c)}
   .p-vent__price-num{margin:6px 0 8px;font-size:clamp(28px,5vw,40px);font-weight:900;color:var(--brand,#fe3301);line-height:1.2}
   .p-vent__price-num span{margin:0 .2em;font-size:.7em;color:#3a2a22}
+  .p-vent__go{margin:18px 0 0;text-align:center}
   .p-vent__price-num--ask{font-size:clamp(22px,4vw,30px)}
   .p-vent__price-note{margin:0;font-size:13.5px;line-height:1.8;color:#5b4c45}
   .p-vent__body h2{margin:34px 0 12px;padding-left:12px;border-left:5px solid var(--brand,#fe3301);font-size:clamp(19px,2.6vw,23px);font-weight:900;line-height:1.5}
