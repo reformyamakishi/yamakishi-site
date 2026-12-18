@@ -324,6 +324,15 @@ function ymkrf_product_fields() {
 		'_ymkrf_dim'        => array( '寸法（mm）', 'text', '例：高さ600×幅480×奥行200',
 			'空欄のときは、商品ページにこの項目が出ません',
 			array(), array( 'boiler', 'ecocute' ) ),
+		/* エコキュートは2つの機械（貯湯ユニット・ヒートポンプユニット）があるので、寸法の欄を2つに（2026/12/18 ユーザー「寸法…ながくなる」） */
+		/* 保証（エコキュートだけ）。自由に文章で書きます。商品ページの「リモコン」の下に「保証」として出ます
+		   （2026/12/18 ユーザー「保証のこと入れる箇所作って」→ エコキュートだけ・文章で自由に） */
+		'_ymkrf_warranty'   => array( '保証', 'area', "例：\nメーカー保証：本体○年・タンク○年\nリフォームヤマキシの工事保証：○年",
+			'改行もそのままページに出ます。空欄のときは、商品ページにこの項目が出ません',
+			array(), array( 'ecocute' ) ),
+		'_ymkrf_dim2'       => array( '寸法：ヒートポンプユニット（mm）', 'text', '例：高さ720×幅884×奥行299',
+			'空欄のときは、商品ページにこの項目が出ません',
+			array(), array( 'ecocute' ) ),
 		'_ymkrf_weight'     => array( '質量（kg）', 'number', '例：19',
 			'数字だけ。空欄のときは、商品ページにこの項目が出ません',
 			array(), array( 'boiler', 'ecocute' ) ),
@@ -512,12 +521,13 @@ function ymkrf_product_field_order() {
 			'_ymkrf_name', '_ymkrf_tank', '_ymkrf_people', '_ymkrf_grade',
 			'_ymkrf_hojo', '_ymkrf_accessory', '_ymkrf_remote',
 			'_ymkrf_size',
-			'_ymkrf_dim', '_ymkrf_weight', '_ymkrf_pressure',
+			'_ymkrf_dim', '_ymkrf_dim2', '_ymkrf_weight', '_ymkrf_pressure',
 			'_ymkrf_work', '_ymkrf_item',
 			'_ymkrf_days', '_ymkrf_daystext',
 			'_ymkrf_catch',
 			'_ymkrf_pt1', '_ymkrf_pt2', '_ymkrf_pt3',
 			'_ymkrf_caution',
+			'_ymkrf_warranty',
 			'_ymkrf_order',
 			/* 社内用（お客様のページには出ません） */
 			'_ymkrf_stock', '_ymkrf_stockshop', '_ymkrf_stockdate',
@@ -668,7 +678,8 @@ add_action( 'admin_footer', function () {
 /* レンジフードの登録画面では「メーカーのカタログ」の箱を出さない（2026/12/09 ユーザー指示）。
    すでにカタログを入れてある商品では、消えないように出したまま */
 add_action( 'add_meta_boxes_ymkrf_product', function ( $post ) {
-	if ( ! function_exists( 'ymkrf_product_current_cat' ) || ymkrf_product_current_cat( $post->ID ) !== 'ventilation' ) return;
+	/* エコキュート・給湯器も出さない（2026/12/18） */
+	if ( ! function_exists( 'ymkrf_product_current_cat' ) || ! in_array( ymkrf_product_current_cat( $post->ID ), array( 'ventilation', 'ecocute', 'boiler' ), true ) ) return;
 	if ( (string) get_post_meta( $post->ID, '_ymkrf_cat_url', true ) !== '' || (int) get_post_meta( $post->ID, '_ymkrf_cat_img', true ) ) return;
 	remove_meta_box( 'ymkrf_product_catalog', 'ymkrf_product', 'normal' );
 }, 99 );
@@ -743,6 +754,66 @@ add_action( 'admin_head', function () {
 	  .ymkrf-tbl tr.ymkrf-sec:first-child > th{padding-top:4px !important}
 	  .ymkrf-tbl tr.ymkrf-mainimg-row #ymkrf-mainimg-prev{width:160px !important}
 	</style>';
+} );
+
+/* ------------------------------------------------------------
+   エコキュートの価格＝本体価格（材のみ）＋設置費用（2026/12/18 ユーザー指示
+   「材のみの価格の欄と、エコキュート設置費用128000円（※エコキュート・電気温水器からの交換工事費に限る）を足す感じにしてほしい」）
+   ・本体価格 … 商品代の欄（_ymkrf_item）
+   ・設置費用 … 標準工事費の欄（_ymkrf_work）。ふつうは 128,000円
+   ・合計     … _ymkrf_total（今までどおり自動。一覧・並べかえ・SEOはこの合計を使います）
+   ------------------------------------------------------------ */
+if ( ! function_exists( 'ymkrf_eco_setup_fee' ) ) :
+function ymkrf_eco_setup_fee() { return 128000; }
+endif;
+if ( ! function_exists( 'ymkrf_eco_setup_note' ) ) :
+function ymkrf_eco_setup_note() { return '※エコキュート・電気温水器からの交換工事費に限ります'; }
+endif;
+
+/* 保存のとき：前の形の画面（設置費用の欄がない）から保存されたら、
+   価格の欄は「工事費込み」なので、本体価格と設置費用に分けて入れなおします。
+   設置費用の欄が空なら、決まりの金額を入れます */
+add_action( 'save_post_ymkrf_product', function ( $post_id ) {
+	if ( ! isset( $_POST['ymkrf_product_nonce'], $_POST['_ymkrf_item'] ) ) return;
+	if ( ! wp_verify_nonce( sanitize_key( $_POST['ymkrf_product_nonce'] ), 'ymkrf_product_save' ) ) return;
+	if ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) return;
+	if ( ! has_term( 'ecocute', 'ymkrf_product_cat', $post_id ) ) return;
+	$fee = ymkrf_eco_setup_fee();
+	if ( ! isset( $_POST['_ymkrf_work'] ) ) {
+		$all = (int) preg_replace( '/[^0-9]/', '', (string) wp_unslash( $_POST['_ymkrf_item'] ) );
+		if ( $all > $fee ) {
+			$_POST['_ymkrf_item'] = (string) ( $all - $fee );
+			$_POST['_ymkrf_work'] = (string) $fee;
+		}
+	} elseif ( preg_replace( '/[^0-9]/', '', (string) wp_unslash( $_POST['_ymkrf_item'] ) ) === '' ) {
+		/* 本体価格が空（価格未定）のときは、設置費用も入れません（「工事費込み128,000円」と出てしまうため） */
+		$_POST['_ymkrf_work'] = '';
+	} elseif ( trim( (string) wp_unslash( $_POST['_ymkrf_work'] ) ) === '' ) {
+		$_POST['_ymkrf_work'] = (string) $fee;
+	}
+}, 9 );
+
+/* 今入っているエコキュートの価格（工事費込み）を、1回だけ
+   「本体価格＝込み価格−128,000円」「設置費用＝128,000円」に分けます。合計は変わりません */
+add_action( 'admin_init', function () {
+	if ( get_option( 'ymkrf_eco_price_split_v1' ) ) return;
+	if ( ! current_user_can( 'edit_posts' ) ) return;
+	$fee = ymkrf_eco_setup_fee();
+	$ids = get_posts( array(
+		'post_type' => 'ymkrf_product', 'post_status' => 'any', 'numberposts' => -1, 'fields' => 'ids',
+		'tax_query' => array( array( 'taxonomy' => 'ymkrf_product_cat', 'field' => 'slug', 'terms' => 'ecocute' ) ),
+	) );
+	$log = array();
+	foreach ( $ids as $id ) {
+		if ( (int) get_post_meta( $id, '_ymkrf_work', true ) > 0 ) continue;
+		$all = (int) get_post_meta( $id, '_ymkrf_item', true );
+		if ( $all <= $fee ) continue;
+		update_post_meta( $id, '_ymkrf_item', $all - $fee );
+		update_post_meta( $id, '_ymkrf_work', $fee );
+		update_post_meta( $id, '_ymkrf_total', $all );
+		$log[ $id ] = $all;
+	}
+	update_option( 'ymkrf_eco_price_split_v1', array( 'at' => current_time( 'mysql' ), 'before' => $log ), false );
 } );
 
 /** パック商品（標準工事費＋商品代で見せる分類）か（2026/12/09） */
@@ -831,6 +902,14 @@ function ymkrf_product_fields_for( $cat = '' ) {
 
 	/* 給湯器・エコキュートでは「商品名の横の言葉」は使いません。
 	   塗装鋼板・ステンレスは「外装」の欄に入れます（2026/09/01 ユーザー指示） */
+	/* エコキュートの「補助金対応リモコン品番」の欄は出さない（2026/12/18 ユーザー「補助金対応リモコン品番を削除して」）。
+	   下の「リモコン（写真つき）」に入れます。入っていた品番は消さずに残しています */
+	if ( $cat === 'ecocute' ) unset( $out['_ymkrf_remote'] );
+	/* エコキュートの寸法は「貯湯ユニット」と「ヒートポンプユニット」の2つ（2026/12/18） */
+	if ( $cat === 'ecocute' && isset( $out['_ymkrf_dim'] ) ) {
+		$out['_ymkrf_dim'][0] = '寸法：貯湯ユニット（mm）';
+		$out['_ymkrf_dim'][2] = '例：高さ1,860×幅630×奥行730';
+	}
 	if ( in_array( $cat, array( 'boiler', 'ecocute' ), true ) ) {
 		unset( $out['_ymkrf_sub'] );
 		unset( $out['_ymkrf_size2'] );   /* 給湯器・エコキュートは「寸法」の欄があるので、サイズの欄は出さない（2026/12/09） */
@@ -848,7 +927,20 @@ function ymkrf_product_fields_for( $cat = '' ) {
 	   ほかは「価格（工事費込み）」の欄1つだけ（2026/12/09 ユーザー「パック商品以外工事費込の価格の欄だけにして」）。
 	   これまでの給湯器・エコキュート・IHも、金額は「商品代」の欄（_ymkrf_item）に工事費込みで入っているので、そのまま使えます。
 	   （内装・改装などのパック料金型は、上で「価格（材料費・工事費込み）」1つにしてあります） */
-	if ( ! ymkrf_product_is_pack_cat( $cat ) && ! in_array( $cat, ymkrf_pack_cats(), true ) ) {
+	/* エコキュートは「本体価格（材のみ）＋設置費用」で入れます（2026/12/18 ユーザー
+	   「材のみの価格の欄と、エコキュート設置費用128000円を足す感じにしてほしい」）。
+	   本体価格は商品代の欄（_ymkrf_item）、設置費用は標準工事費の欄（_ymkrf_work）を使うので、
+	   合計（_ymkrf_total）は今までどおり自動で出ます */
+	if ( $cat === 'ecocute' && isset( $out['_ymkrf_item'] ) ) {
+		$out['_ymkrf_item'][0] = '本体価格（材のみ）';
+		$out['_ymkrf_item'][2] = '例：300,000';
+		$out['_ymkrf_item'][3] = '★税込・材料のみの金額を入れてください。下の設置費用と足した合計がページに出ます';
+		if ( isset( $out['_ymkrf_work'] ) ) {
+			$out['_ymkrf_work'][0] = '設置費用';
+			$out['_ymkrf_work'][2] = '例：' . number_format( ymkrf_eco_setup_fee() );
+			$out['_ymkrf_work'][3] = '★税込。ふつうは ' . number_format( ymkrf_eco_setup_fee() ) . ' のままで大丈夫です（' . ymkrf_eco_setup_note() . '）';
+		}
+	} elseif ( ! ymkrf_product_is_pack_cat( $cat ) && ! in_array( $cat, ymkrf_pack_cats(), true ) ) {
 		unset( $out['_ymkrf_work'] );
 		if ( isset( $out['_ymkrf_item'] ) && $cat !== 'cooktop' ) {   /* IHは「入替工事込の価格」のまま */
 			$out['_ymkrf_item'][0] = '価格（工事費込み）';
@@ -861,7 +953,9 @@ function ymkrf_product_fields_for( $cat = '' ) {
 	   （2026/09/18 ユーザー指示「標準工事費と商品代は総額の上に移動して」） */
 	$money = array();
 	if ( $cat !== 'cooktop' ) {   /* IH・コンロは金額も上の並び順のままにします */
-		foreach ( array( '_ymkrf_work', '_ymkrf_item' ) as $k ) {
+		/* エコキュートは「本体価格 → 設置費用」の順（ページの式と同じ順） */
+		$ymkrf_mk = $cat === 'ecocute' ? array( '_ymkrf_item', '_ymkrf_work' ) : array( '_ymkrf_work', '_ymkrf_item' );
+		foreach ( $ymkrf_mk as $k ) {
 			if ( isset( $out[ $k ] ) ) { $money[ $k ] = $out[ $k ]; unset( $out[ $k ] ); }
 		}
 	}
@@ -1121,6 +1215,22 @@ function ymkrf_product_repeaters() {
 				'body' => array( '機能',   'textarea', "例：\n暖房便座\nスローダウン便座" ),
 			),
 		),
+		/* リモコン（写真つき）。エコキュートだけ。商品ページの「標準仕様」のすぐ下に出ます
+		   （2026/12/18 ユーザー「補助金対応リモコン品番を削除して、標準仕様の下にリモコンじょうほういれるところつくって。写真つきで。エコキュートのぺージ全部に」） */
+		'_ymkrf_remotes' => array(
+			'label' => 'リモコン（写真つき）',
+			'only'  => array( 'ecocute' ),
+			'size'  => '写真は 600×600px くらい（正方形）',
+			'card'  => 2,
+			'slots' => 2,
+			'note'  => '台所リモコン・浴室リモコンなどを1つずつ入れます。使わない枠は空のままでOKです。',
+			'cols'  => array(
+				'img'  => array( '写真', 'image' ),
+				'alt'  => array( 'ALT（写真の説明）', 'text', '例：三菱電機 浴室リモコン' ),
+				'ttl'  => array( '名前・品番', 'text', '例：補助金対応リモコン RMCB-F7SE' ),
+				'text' => array( '説明', 'textarea', '例：スマホからお湯はりができます。国の補助金の対象になるリモコンです。' ),
+			),
+		),
 		'_ymkrf_features' => array(
 			'label' => 'おすすめポイント',
 			'kind'  => 'point',   /* 専用の見た目で出します（2026/09/18 ユーザー指示） */
@@ -1283,6 +1393,16 @@ add_action( 'add_meta_boxes', function () {
 		    「商品仕様」＝標準仕様の箱と受けとった。メーカーのカタログは下の remove_meta_box） */
 		/* 2026/12/09 ユーザー「オススメポイント削除」→ おすすめポイント（_ymkrf_features）もレンジフードでは出さない */
 		if ( $cat_now === 'ventilation' && in_array( $key, array( '_ymkrf_specs', '_ymkrf_options', '_ymkrf_features' ), true )
+			&& ! ymkrf_product_meta_filled( get_post_meta( get_the_ID(), $key, true ) ) ) continue;
+		/* エコキュート・給湯器は、商品ページで使っていない箱（カラーバリエーション・おすすめポイント・おすすめオプション・特徴カード）を出さない。
+		   標準仕様（写真・文字だけの一覧）の2つは、そのまま出す。すでに中身が入っている商品では、消えないように出します
+		   （2026/12/18 ユーザー「エコキュートの登録ぺージおかしくない？」→「そう」「標準仕様はそのままにしておいて」） */
+		if ( in_array( $cat_now, array( 'ecocute', 'boiler' ), true )
+			&& ( ! empty( $r['color'] ) || ! empty( $r['incolor'] ) || in_array( $key, array( '_ymkrf_features', '_ymkrf_options', '_ymkrf_notes' ), true ) )
+			&& ! ymkrf_product_meta_filled( get_post_meta( get_the_ID(), $key, true ) ) ) continue;
+		/* エコキュートは「標準仕様（写真つき）」も出さない。14機種とも空で、商品ページは「標準仕様（文字だけの一覧）」を使っているため
+		   （2026/12/18 ユーザー「上にある標準仕様、他のエコキュート商品に入っていない様であれば削除して」）。中身がある商品では出します */
+		if ( $cat_now === 'ecocute' && $key === '_ymkrf_specs'
 			&& ! ymkrf_product_meta_filled( get_post_meta( get_the_ID(), $key, true ) ) ) continue;
 		if ( $ymkrf_simple && ( ! empty( $r['color'] ) || ! empty( $r['incolor'] ) || $key === '_ymkrf_speclist' ) ) {
 			if ( ! ymkrf_product_meta_filled( get_post_meta( get_the_ID(), $key, true ) ) ) continue;
@@ -1972,6 +2092,16 @@ function ymkrf_product_box_basic( $post ) {
 		 <span class="ymkrf-note">標準工事費 ＋ 商品代 の合計です。入力の必要はありません。</span></p>',
 		number_format( $total )
 	);
+	} elseif ( $cat === 'ecocute' ) {
+		/* エコキュート：設置費用が空なら、決まりの金額を入れておきます（2026/12/18） */
+		$ymkrf_fee = ymkrf_eco_setup_fee();
+		if ( get_post_meta( $post->ID, '_ymkrf_work', true ) === '' && (int) get_post_meta( $post->ID, '_ymkrf_item', true ) ) $total += $ymkrf_fee;
+		printf(
+			'<p class="ymkrf-total">合計（工事費込み）　<b id="ymkrf-total">%s</b> 円（税込）
+			 <span class="ymkrf-note">本体価格（材のみ）＋ 設置費用 の合計です。入力の必要はありません。ページと一覧にはこの金額が大きく出ます。</span></p>
+			 <script>(function(){var w=document.getElementById("_ymkrf_work");if(w&&String(w.value).trim()===""){w.value="%s";}})();</script>',
+			number_format( $total ), esc_js( number_format( $ymkrf_fee ) )
+		);
 	}
 	?>
 	<script>
@@ -4606,8 +4736,10 @@ function ymkrf_product_data( $post_id = null ) {
 		'daystext' => $m( '_ymkrf_daystext' ),
 		'points'   => array_values( array_filter( array( $m('_ymkrf_pt1'), $m('_ymkrf_pt2'), $m('_ymkrf_pt3') ) ) ),
 		'caution'  => $m( '_ymkrf_caution' ),
+		'warranty' => $m( '_ymkrf_warranty' ),   /* エコキュートの保証（2026/12/18） */
 		/* 給湯器・エコキュートの基本仕様（2026/09/01 追加） */
 		'dim'      => $m( '_ymkrf_dim' ),
+		'dim2'     => $m( '_ymkrf_dim2' ),   /* エコキュートのヒートポンプユニット（2026/12/18） */
 		'weight'   => $m( '_ymkrf_weight' ),
 		'exterior' => $m( '_ymkrf_exterior' ),
 		'pressure' => $m( '_ymkrf_pressure' ),
@@ -4639,6 +4771,7 @@ function ymkrf_product_data( $post_id = null ) {
 		'features' => $rep( '_ymkrf_features' ),
 		/* 気をつけたいこと（2026/09/23 追加） */
 		'notes'    => $rep( '_ymkrf_notes' ),
+		'remotes'  => $rep( '_ymkrf_remotes' ),   /* エコキュートのリモコン（2026/12/18） */
 		'options'  => $rep( '_ymkrf_options' ),
 		'works'    => $rep( '_ymkrf_works' ),
 		'makers'   => $terms( 'ymkrf_maker' ),
@@ -6428,16 +6561,22 @@ function ymkrf_product_basicspec( $d ) {
 		$rows[] = array( '給湯能力', $d['power'] . $u );
 	}
 
-	if ( ! empty( $d['dim'] ) )    $rows[] = array( '寸法', $d['dim'] . '（mm）' );
+	if ( ! empty( $d['dim2'] ) ) {
+		/* エコキュート：2つの機械の寸法を、1行ずつ（2026/12/18） */
+		$v = array();
+		if ( ! empty( $d['dim'] ) ) $v[] = '貯湯ユニット：' . $d['dim'] . '（mm）';
+		$v[] = 'ヒートポンプユニット：' . $d['dim2'] . '（mm）';
+		$rows[] = array( '寸法', implode( "\n", $v ) );
+	} elseif ( ! empty( $d['dim'] ) ) {
+		$rows[] = array( '寸法', $d['dim'] . '（mm）' );
+	}
 	if ( ! empty( $d['weight'] ) ) $rows[] = array( '質量', $d['weight'] . 'kg' );
 
 	/* 付属品・リモコン品番・補助金はエコキュートだけ。いちばん下に出します */
 	if ( ! empty( $d['accessory'] ) ) {
 		$rows[] = array( '付属品', str_replace( array( '／', '/' ), "\n", $d['accessory'] ) );
 	}
-	if ( ! empty( $d['remote'] ) ) {
-		$rows[] = array( '補助金対応リモコン', $d['remote'] );
-	}
+	/* 補助金対応リモコンの行は出さない。「リモコン（写真つき）」のところに出します（2026/12/18） */
 	if ( ! empty( $d['hojo'] ) && $d['hojo'] === '対象' ) {
 		$rows[] = array( '補助金', '補助金適用の対象機種です' );
 	}
@@ -7541,3 +7680,47 @@ add_action( 'admin_footer', function () {
 	</script>
 	<?php
 }, 130 );
+
+
+/* エコキュート：これまで「補助金対応リモコン品番」に入っていた品番を、1回だけ「リモコン（写真つき）」の1つめに写します。
+   写真・説明はあとから入れてください。もとの品番の欄の中身は消しません（2026/12/18） */
+add_action( 'admin_init', function () {
+	if ( get_option( 'ymkrf_eco_remotes_v1' ) === '1' ) return;
+	update_option( 'ymkrf_eco_remotes_v1', '1', false );
+	$ids = get_posts( array( 'post_type' => 'ymkrf_product', 'post_status' => 'any', 'posts_per_page' => -1, 'fields' => 'ids',
+	                         'tax_query' => array( array( 'taxonomy' => 'ymkrf_product_cat', 'field' => 'slug', 'terms' => 'ecocute' ) ) ) );
+	foreach ( (array) $ids as $id ) {
+		$rm = trim( (string) get_post_meta( $id, '_ymkrf_remote', true ) );
+		if ( $rm === '' ) continue;
+		$have = get_post_meta( $id, '_ymkrf_remotes', true );
+		if ( is_array( $have ) && $have ) continue;
+		update_post_meta( $id, '_ymkrf_remotes', array( array( 'img' => '', 'alt' => '', 'ttl' => '補助金対応リモコン ' . $rm, 'text' => '' ) ) );
+	}
+} );
+
+/* 「リモコン（写真つき）」の登録欄を広く・入れやすく（2026/12/18 ユーザー「リモコン登録のところ、もっと」）。
+   よこ2つ並び。1つの枠の中は、左に写真・右に名前と説明。説明の欄は高め */
+add_action( 'admin_head-post.php',     'ymkrf_remotes_admin_css' );
+add_action( 'admin_head-post-new.php', 'ymkrf_remotes_admin_css' );
+function ymkrf_remotes_admin_css() {
+	$s = get_current_screen();
+	if ( ! $s || $s->post_type !== 'ymkrf_product' ) return;
+	echo '<style>
+	.ymkrf-rep[data-key="_ymkrf_remotes"] .ymkrf-rep__rows{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:14px}
+	.ymkrf-rep[data-key="_ymkrf_remotes"] .ymkrf-row{padding:44px 14px 14px!important}
+	.ymkrf-rep[data-key="_ymkrf_remotes"] .ymkrf-row__body{display:grid!important;grid-template-columns:170px minmax(0,1fr)!important;grid-template-rows:auto auto auto;column-gap:14px;row-gap:8px;align-items:start}
+	.ymkrf-rep[data-key="_ymkrf_remotes"] .ymkrf-row__body > :first-child{grid-row:1 / span 3}
+	.ymkrf-rep[data-key="_ymkrf_remotes"] .ymkrf-img__prev{aspect-ratio:1/1;width:170px!important;box-sizing:border-box;padding:8%}
+	.ymkrf-rep[data-key="_ymkrf_remotes"] input[type=text]{width:100%;font-size:14px}
+	.ymkrf-rep[data-key="_ymkrf_remotes"] textarea{width:100%;min-height:96px;font-size:14px;line-height:1.6}
+	.ymkrf-rep[data-key="_ymkrf_remotes"] .ymkrf-rep__addcard{min-height:200px}
+	@media (max-width:1100px){
+	  .ymkrf-rep[data-key="_ymkrf_remotes"] .ymkrf-rep__rows{grid-template-columns:minmax(0,1fr)!important}
+	}
+	@media (max-width:600px){
+	  .ymkrf-rep[data-key="_ymkrf_remotes"] .ymkrf-row__body{grid-template-columns:minmax(0,1fr)!important}
+	  .ymkrf-rep[data-key="_ymkrf_remotes"] .ymkrf-row__body > :first-child{grid-row:auto}
+	  .ymkrf-rep[data-key="_ymkrf_remotes"] .ymkrf-img__prev{width:100%!important;max-width:220px}
+	}
+	</style>';
+}

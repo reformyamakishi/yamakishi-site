@@ -221,16 +221,29 @@ if ( $cat && $cat->slug === 'pack4' ) {
 <!-- =========== 価格・写真 =========== -->
 <section class="l-section">
   <div class="l-wrap">
-    <?php if ( $d['total'] ) : ?>
+    <?php
+    /* エコキュートは「本体価格（材のみ）＋設置費用」の式で見せます（2026/12/18） */
+    $ymkrf_is_eco = has_term( 'ecocute', 'ymkrf_product_cat', get_the_ID() ) && $d['work'] && $d['item'];
+    if ( $d['total'] ) : ?>
       <div class="p-prd__pricebox">
         <div class="p-prd__pricemain">
-          <span class="p-prd__pricelabel">セット価格</span>
+          <span class="p-prd__pricelabel"><?php echo $ymkrf_is_eco ? '工事費込み価格' : 'セット価格'; ?></span>
           <span class="p-prd__priceline">
             <span class="p-prd__price"><?php echo esc_html( number_format( $d['total'] ) ); ?><span class="yen">円</span></span>
             <span class="p-prd__tax">（税込）</span>
           </span>
         </div>
-        <?php if ( $d['work'] && $d['item'] ) : ?>
+        <?php if ( $ymkrf_is_eco ) : ?>
+          <div class="p-prd__ecobd">
+          <div class="p-prd__breakdown p-prd__breakdown--eco">
+            <span><em>本体価格（材のみ）</em><?php echo esc_html( number_format( $d['item'] ) ); ?>円</span>
+            <span aria-hidden="true">＋</span>
+            <span><em>設置費用</em><?php echo esc_html( number_format( $d['work'] ) ); ?>円</span>
+          </div>
+          <p class="p-prd__econote"><?php echo esc_html( function_exists( 'ymkrf_eco_setup_note' ) ? ymkrf_eco_setup_note() : '' ); ?></p>
+          </div>
+          <style>.p-prd__ecobd{min-width:0}.p-prd__breakdown--eco{flex-wrap:wrap;row-gap:4px}.p-prd__econote{margin:8px 0 0;font-size:12.5px;color:#6b5a50;line-height:1.6;text-align:center}</style>
+        <?php elseif ( $d['work'] && $d['item'] ) : ?>
           <div class="p-prd__breakdown">
             <span><em>標準工事費</em><?php echo esc_html( number_format( $d['work'] ) ); ?>円</span>
             <span aria-hidden="true">＋</span>
@@ -530,6 +543,66 @@ if ( $d['specs'] || $d['speclist'] || $basic ) : ?>
 
   </div>
 </section>
+<?php endif; ?>
+
+<?php
+/* =========== リモコン（エコキュート） ===========
+   標準仕様のすぐ下。写真・名前（品番）・説明のカード（2026/12/18 ユーザー「標準仕様の下にリモコンじょうほういれるところつくって。写真つきで」） */
+$ymkrf_rms = array();
+foreach ( (array) ( $d['remotes'] ?? array() ) as $ymkrf_r ) {
+  $ymkrf_r = (array) $ymkrf_r;
+  if ( trim( (string) ( $ymkrf_r['ttl'] ?? '' ) ) !== '' || trim( (string) ( $ymkrf_r['text'] ?? '' ) ) !== '' || (int) ( $ymkrf_r['img'] ?? 0 ) ) $ymkrf_rms[] = $ymkrf_r;
+}
+if ( $ymkrf_rms ) : ?>
+<section class="l-section">
+  <div class="l-wrap">
+    <h2 class="p-prd__bar">リモコン</h2>
+    <ul class="p-prd__remotes">
+      <?php foreach ( $ymkrf_rms as $ymkrf_r ) :
+        $ymkrf_rt  = trim( (string) ( $ymkrf_r['ttl'] ?? '' ) );
+        $ymkrf_rx  = trim( (string) ( $ymkrf_r['text'] ?? '' ) );
+        $ymkrf_ra  = trim( (string) ( $ymkrf_r['alt'] ?? '' ) );
+        if ( $ymkrf_ra === '' ) $ymkrf_ra = trim( get_the_title() . ' ' . $ymkrf_rt ); ?>
+        <li class="p-prd__remote">
+          <?php if ( (int) ( $ymkrf_r['img'] ?? 0 ) ) : ?>
+            <div class="p-prd__remote__pic"><?php echo ymkrf_img( (int) $ymkrf_r['img'], 'medium_large', $ymkrf_ra ); /* phpcs:ignore */ ?></div>
+          <?php endif; ?>
+          <div class="p-prd__remote__body">
+            <?php if ( $ymkrf_rt !== '' ) : ?><h3 class="p-prd__remote__ttl"><?php echo esc_html( $ymkrf_rt ); ?></h3><?php endif; ?>
+            <?php if ( $ymkrf_rx !== '' ) : ?><p class="p-prd__remote__text"><?php echo nl2br( esc_html( $ymkrf_rx ) ); ?></p><?php endif; ?>
+          </div>
+        </li>
+      <?php endforeach; ?>
+    </ul>
+  </div>
+</section>
+<style>
+  .p-prd__remotes{list-style:none;margin:0;padding:0;display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+  @media (min-width:768px){.p-prd__remotes{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  /* 写真は上に大きく、名前・説明はその下（2026/12/18 ユーザー「リモコンの写真小さいよ」。
+     台所・浴室のリモコンを1枚に並べた横長の写真でも、大きく見えるように） */
+  .p-prd__remote{display:flex;flex-direction:column;gap:14px;background:#fff;border:1px solid #eee3dc;border-radius:14px;padding:18px}
+  .p-prd__remote__pic{width:100%;background:#fff;border-radius:10px;overflow:hidden;display:flex;justify-content:center;align-items:center}
+  .p-prd__remote__pic img{width:100%;height:auto;max-height:300px;object-fit:contain;display:block}
+  .p-prd__remote__ttl{margin:0 0 4px;font-size:16px;font-weight:900;line-height:1.5}
+  .p-prd__remote__text{margin:0;font-size:14px;line-height:1.8;color:var(--ink-sub,#5b504b)}
+</style>
+<?php endif; ?>
+
+<?php
+/* =========== 保証（エコキュート） ===========
+   リモコンのすぐ下。登録画面の「保証」に書いた文章をそのまま（改行も）出します（2026/12/18 ユーザー「保証のこと入れる箇所作って」） */
+$ymkrf_wr = trim( (string) ( $d['warranty'] ?? '' ) );
+if ( $ymkrf_wr !== '' ) : ?>
+<section class="l-section">
+  <div class="l-wrap">
+    <h2 class="p-prd__bar">保証</h2>
+    <div class="p-prd__warranty"><?php echo nl2br( esc_html( $ymkrf_wr ) ); ?></div>
+  </div>
+</section>
+<style>
+  .p-prd__warranty{background:#fff;border:1px solid #eee3dc;border-left:5px solid var(--brand,#fe3301);border-radius:12px;padding:18px 22px;font-size:15px;line-height:1.9;color:#3a2a22}
+</style>
 <?php endif; ?>
 
 <?php if ( $d['features'] ) : ?>

@@ -433,6 +433,38 @@ function ymkrf_staff_list( $shop_slug = '' ) {
 	return $out;
 }
 
+/**
+ * 担当スタッフの並べかえ（お客様の声・施工事例の登録画面）
+ * 店舗の順 → その店舗の中で、登録の多い順 → 役職の順 → よみがな。
+ * 件数は画面を開くたびに数えなおすので、いつも「いまの多い順」です。
+ * （2026/12/17 ユーザー「お客様の声、施工事例は、各店の中で登録の多い順にして下さい」「常に多い順に更新お願いします」）
+ *
+ * @param WP_Post[] $staffs    スタッフの記事
+ * @param string    $post_type 数える側（ymkrf_voice ／ ymkrf_works）
+ */
+function ymkrf_staff_sort_by_count( $staffs, $post_type ) {
+	if ( ! $staffs ) return $staffs;
+	global $wpdb;
+	$rows = $wpdb->get_results( $wpdb->prepare(
+		"SELECT pm.meta_value AS sid, COUNT(*) AS n FROM {$wpdb->postmeta} pm
+		 JOIN {$wpdb->posts} p ON p.ID = pm.post_id
+		 WHERE pm.meta_key = '_ymkrf_staff' AND p.post_type = %s AND p.post_status NOT IN ('trash','auto-draft','inherit')
+		 GROUP BY pm.meta_value", $post_type ) );
+	$cnt = array();
+	foreach ( (array) $rows as $r ) $cnt[ (string) $r->sid ] = (int) $r->n;
+	$key = array();
+	foreach ( $staffs as $st ) {
+		$key[ $st->ID ] = array(
+			ymkrf_staff_shop_rank( get_post_meta( $st->ID, '_ymkrf_staff_shop', true ) ),
+			- ( $cnt[ (string) $st->ID ] ?? 0 ),
+			ymkrf_staff_role_rank( get_post_meta( $st->ID, '_ymkrf_staff_role', true ) ),
+			(string) get_post_meta( $st->ID, '_ymkrf_staff_kana', true ) . get_the_title( $st ),
+		);
+	}
+	usort( $staffs, function ( $a, $b ) use ( $key ) { return $key[ $a->ID ] <=> $key[ $b->ID ]; } );
+	return $staffs;
+}
+
 /** 施工事例の「営業担当」にえらべる人だけを取り出します */
 function ymkrf_staff_sales_list( $shop_slug = '' ) {
 	$out = array();

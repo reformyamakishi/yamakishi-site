@@ -136,6 +136,12 @@ require_once get_stylesheet_directory() . '/inc/functions-media-rename.php';
 /* 換気扇のご案内ページ（トイレ・洗面所／浴室・脱衣所／部屋の換気扇）と、レンジフードのページの下のバナー（2026/12/10） */
 require_once get_stylesheet_directory() . '/inc/functions-vent.php';
 
+/* 自動更新と、崩れていないかの点検（おかしければ自動更新を止めてメール。設定 → 自動更新と点検）（2026/12/17） */
+require_once get_stylesheet_directory() . '/inc/functions-autoupdate.php';
+
+/* ダッシュボードの商品一覧を見出しで分ける（給湯器：ガス／石油）（2026/12/18） */
+require_once get_stylesheet_directory() . '/inc/functions-admin-groups.php';
+
 /* アイキャッチ画像を使えるようにする */
 add_action( 'after_setup_theme', function () {
 	add_theme_support( 'title-tag' );

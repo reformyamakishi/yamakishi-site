@@ -599,16 +599,10 @@ function ymkrf_voice_metabox( $post ) {
 	        }
 	        ?>
 	        <?php
-	        /* 並び順：店舗の順（本部 → 工事部 → 各店舗）→ 役職の順（店長 → 副店長 → 課長 → チーフ → サブチーフ → 主任 → 役職なし）→ よみがな
-	           （2026/12/17 ユーザー「お客様の声を登録する時、担当スタッフの順番が気になる」。前はスタッフの「順序」の数字のままで、店長が下にいたりした） */
-	        if ( $vstaffs && function_exists( 'ymkrf_staff_role_rank' ) && function_exists( 'ymkrf_staff_shop_rank' ) ) {
-	          usort( $vstaffs, function ( $a, $b ) {
-	            $ka = array( ymkrf_staff_shop_rank( get_post_meta( $a->ID, '_ymkrf_staff_shop', true ) ), ymkrf_staff_role_rank( get_post_meta( $a->ID, '_ymkrf_staff_role', true ) ),
-	                         (string) get_post_meta( $a->ID, '_ymkrf_staff_kana', true ) . get_the_title( $a ) );
-	            $kb = array( ymkrf_staff_shop_rank( get_post_meta( $b->ID, '_ymkrf_staff_shop', true ) ), ymkrf_staff_role_rank( get_post_meta( $b->ID, '_ymkrf_staff_role', true ) ),
-	                         (string) get_post_meta( $b->ID, '_ymkrf_staff_kana', true ) . get_the_title( $b ) );
-	            return $ka <=> $kb;
-	          } );
+	        /* 並び順：店舗の順 → その店舗の中で、お客様の声の登録が多い順（開くたびに数えなおし）→ 役職 → よみがな
+	           （2026/12/17 ユーザー「担当スタッフの順番が気になる」「各店の中で登録の多い順に」「常に多い順に更新」） */
+	        if ( $vstaffs && function_exists( 'ymkrf_staff_sort_by_count' ) ) {
+	          $vstaffs = ymkrf_staff_sort_by_count( $vstaffs, 'ymkrf_voice' );
 	        }
 	        ?>
 	        <?php if ( $vstaffs ) : ?>

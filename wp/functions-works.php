@@ -2329,6 +2329,8 @@ function ymkrf_works_metabox( $post ) {
 	              if ( $sp && $sp->post_type === 'ymkrf_staff' ) $slist[] = $sp;
 	            }
 	          }
+	          /* 並び順：店舗の順 → その店舗の中で、施工事例の登録が多い順（開くたびに数えなおし）→ 役職 → よみがな（2026/12/17） */
+	          if ( function_exists( 'ymkrf_staff_sort_by_count' ) ) $slist = ymkrf_staff_sort_by_count( $slist, 'ymkrf_works' );
 	          $sdata = array();
 
 	          /* いちばん上に「お店が担当」をならべます。

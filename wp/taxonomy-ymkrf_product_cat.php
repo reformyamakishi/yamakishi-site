@@ -513,7 +513,7 @@ if ( $slug === 'ecocute' ) {
 	/* エコキュートは、三菱電機とパナソニックだけを載せます
 	   （2026/09/17 ユーザー指示「エコキュートのメーカーは三菱とパナソニックしか
 	     WEBでは掲載しません。他のメーカーは削除」） */
-	$maker_order = array( 'mitsubishi', 'panasonic' );
+	$maker_order = array( 'mitsubishi', 'panasonic', 'corona' );   /* コロナを足しました（2026/12/18 ユーザー「このぺージにコロナがない」「1台仮登録した」） */
 
 	/* 小さい順に並べています */
 	$tanks = array(
@@ -1077,19 +1077,27 @@ if ( ! empty( $pn['items'] ) ) :
       </p>
       <?php endif; ?>
 
-      <?php /* エコキュートだけの但し書き（PDF・本番サイトと同じ文言） */
-      if ( $slug === 'ecocute' ) : ?>
-      <p class="p-cat__listlead">
-        価格はすべて<strong>標準工事費・既存品の撤去処分費まで込み</strong>の税込表示です。
-        タンクの大きさで分けて、それぞれ安い順に並べています。<br>
-        <small>※電気温水器またはエコキュートからのお取り替えの場合の価格です。</small>
-      </p>
-      <?php endif; ?>
+      <?php /* エコキュートだけの但し書きは消しました（2026/12/18 ユーザー「エコキュートの商品一覧のましたにある以下のテキストを削除」） */ ?>
 
       <?php if ( $maker_intro ) : ?>
-      <div class="p-cat__makers">
+      <?php /* メーカーが3つ以上のときは、横に3つ並べます（2026/12/18 ユーザー「これらを1行にして」→「3つを横1列に並べる」）。前は：たて1列に並べます。横の大きさは2つ並びのときと同じ（2026/12/18 ユーザー「３つになったので、メーカーを立てに1列にして」「横のサイズは変えなくて良かった」「これら3つをセンターにして」） */ ?>
+      <div class="p-cat__makers<?php echo count( $maker_intro ) >= 3 ? ' p-cat__makers--col' : ''; ?>">
+      <?php if ( count( $maker_intro ) >= 3 ) : ?><style>@media (min-width:768px){.p-cat__makers--col{grid-template-columns:repeat(3,minmax(0,1fr))!important}}</style><?php endif; ?>
+        <?php /* エコキュートは、メーカーの欄にマウスを乗せると浮き上がり、押すとそのメーカーの商品へ移ります
+                 （2026/12/18 ユーザー「マウスオーバーの動作ありにして」） */
+        $ymkrf_mk_link = ( $slug === 'ecocute' ); ?>
+        <?php if ( $ymkrf_mk_link ) : ?><style>
+          a.p-cat__maker--link{display:block;color:inherit;text-decoration:none;border:2px solid transparent;transition:transform .18s,box-shadow .18s,border-color .18s,background-color .18s}
+          a.p-cat__maker--link:hover,a.p-cat__maker--link:focus-visible{transform:translateY(-3px);box-shadow:0 10px 22px rgba(0,0,0,.10);border-color:var(--brand,#fe3301);background-color:#fff}
+          a.p-cat__maker--link .p-cat__makermore{display:inline-block;margin-top:6px;font-size:13px;font-weight:800;color:var(--brand-dark,#c2410c)}
+          .p-cat__group--maker{scroll-margin-top:110px}
+        </style><?php endif; ?>
         <?php foreach ( $maker_intro as $mi ) : ?>
+          <?php if ( $ymkrf_mk_link ) : ?>
+          <a class="p-cat__maker p-cat__maker--link" href="#maker-<?php echo esc_attr( $mi->slug ); ?>">
+          <?php else : ?>
           <div class="p-cat__maker">
+          <?php endif; ?>
             <p class="p-cat__makerhead">
               <span class="p-cat__makername"><?php echo esc_html( $mi->name ); ?></span>
               <?php echo ymkrf_maker_logo( $mi, 'p-cat__makerlogo' ); /* phpcs:ignore */ ?>
@@ -1097,7 +1105,12 @@ if ( ! empty( $pn['items'] ) ) :
             <?php if ( trim( (string) $mi->description ) !== '' ) : ?>
               <p class="p-cat__makertext"><?php echo ymkrf_brk( $mi->description ) /* phpcs:ignore */; ?></p>
             <?php endif; ?>
+          <?php if ( $ymkrf_mk_link ) : ?>
+            <span class="p-cat__makermore">商品はこちら ›</span><?php /* 2026/12/18 ユーザー「商品はこちら＞ にして」 */ ?>
+          </a>
+          <?php else : ?>
           </div>
+          <?php endif; ?>
         <?php endforeach; ?>
       </div>
       <?php endif; ?>
@@ -1105,7 +1118,7 @@ if ( ! empty( $pn['items'] ) ) :
       <?php global $post; foreach ( $groups as $g ) : if ( ! $g['posts'] ) continue; ?>
 
       <?php if ( $g['ttl'] ) : ?>
-        <div class="p-cat__group<?php echo $g['maker'] ? ' p-cat__group--maker' : ''; ?>">
+        <div class="p-cat__group<?php echo $g['maker'] ? ' p-cat__group--maker' : ''; ?>"<?php if ( $g['maker'] && ! empty( $g['maker']->slug ) ) echo ' id="maker-' . esc_attr( $g['maker']->slug ) . '"'; ?>>
           <h3 class="p-cat__groupttl"><?php echo esc_html( $g['ttl'] );
             if ( $g['maker'] ) echo ymkrf_maker_logo( $g['maker'], 'p-cat__grouplogo' ); /* phpcs:ignore */
           ?></h3>
@@ -1251,6 +1264,9 @@ if ( ! empty( $pn['items'] ) ) :
                   <span class="num"><?php echo esc_html( number_format( $d['total'] ) ); ?></span>
                   <span class="unit">円（税込）</span>
                 </p>
+                <?php if ( $slug === 'ecocute' && $d['work'] && $d['item'] ) : /* 内訳を小さく（2026/12/18） */ ?>
+                  <p class="p-cat__cardbd" style="margin:4px 0 0;font-size:12px;font-weight:700;color:#6b5a50;line-height:1.5">材のみ<?php echo esc_html( number_format( $d['item'] ) ); ?>円＋設置費<?php echo esc_html( number_format( $d['work'] ) ); ?>円</p>
+                <?php endif; ?>
               <?php endif; ?>
               <span class="p-cat__cardlink">くわしく見る</span>
             </div>
@@ -1277,6 +1293,14 @@ if ( $slug === 'ventilation' && function_exists( 'ymkrf_vent_banners' ) ) {
 	ymkrf_vent_banners();
 }
 ?>
+<?php if ( $slug === 'ecocute' ) : /* エコキュートの一覧の写真は、もう少しアップに（全体は切れない大きさ）
+   （2026/12/18 ユーザー「エコジュートの写真、もう少しアップにならない？全体は写してほしい」）。
+   写真は白い台紙のまん中に商品があるので、少し拡大しても商品は切れません */ ?>
+<style>
+  .p-cat__cardph{overflow:hidden}
+  .p-cat__cardph img{transform:scale(1.4);transform-origin:50% 50%}
+</style>
+<?php endif; ?>
 <?php if ( $slug === 'ventilation' ) : /* 商品写真は切らずに全体を見せます（2026/12/11 ユーザー「サムネ写真もっと引きで全体写して」） */ ?>
 <style>
   .p-cat__cardph{background:#fff}
