@@ -912,6 +912,14 @@ if ( ! empty( $pn['items'] ) ) :
         if ( ! isset( $ymkrf_ig[ $g ] ) ) $ymkrf_ig[ $g ] = array();
         $ymkrf_ig[ $g ][] = $ip;
       }
+      /* クロス・床は「壁 → 床 → 天井」の順に並べます（2026/12/22 ユーザー「大きく３つのカテゴリに分けて一覧で。壁・床・天井」）。
+         3つ以外の言葉が入っている商品は、そのうしろ */
+      if ( $slug === 'interior' && function_exists( 'ymkrf_interior_groups' ) ) {
+        $ymkrf_ig2 = array();
+        foreach ( ymkrf_interior_groups() as $gn ) { if ( isset( $ymkrf_ig[ $gn ] ) ) $ymkrf_ig2[ $gn ] = $ymkrf_ig[ $gn ]; }
+        foreach ( $ymkrf_ig as $gn => $gp ) { if ( ! isset( $ymkrf_ig2[ $gn ] ) ) $ymkrf_ig2[ $gn ] = $gp; }
+        $ymkrf_ig = $ymkrf_ig2;
+      }
 
       /* 6帖と8帖は、同じ工事で値段がちがうだけなので、1枚のカードにまとめます
          （2026/11/05 ユーザー「6畳と8畳はかかくだけ違うだけだしもっと見やすくして」）
@@ -930,14 +938,18 @@ if ( ! empty( $pn['items'] ) ) :
       ?>
 
       <p class="p-cat__listlead">
-        価格はすべて<strong>材料費・工事費まで込み</strong>の税込表示です。
+        価格はすべて<strong>材料費・工事費まで込み</strong>の税込表示です。<br>
+        <?php /* 2026/12/22 ユーザー指示で追加 */ ?>電気工事やその他の工事が必要な場合は別途お見積りいたします。
       </p>
 
       <?php foreach ( $ymkrf_ig as $gname => $gposts ) :
         /* 同じ工事ごとに、まとめなおします（並びは、はじめに出てきた順） */
         $ymkrf_sets = array();
         foreach ( $gposts as $ip ) {
-          $k = $ymkrf_pk_base( get_the_title( $ip->ID ) );
+          /* 「広さと価格」の行が入っている商品（新しい形）は、題名の（　）も名前の一部なので、そのまま使います
+             （例：塗り壁（漆喰・珪藻土）。2026/12/22） */
+          $ymkrf_szm = get_post_meta( $ip->ID, '_ymkrf_sizes', true );
+          $k = ( is_array( $ymkrf_szm ) && $ymkrf_szm ) ? trim( get_the_title( $ip->ID ) ) : $ymkrf_pk_base( get_the_title( $ip->ID ) );
           if ( ! isset( $ymkrf_sets[ $k ] ) ) $ymkrf_sets[ $k ] = array();
           $ymkrf_sets[ $k ][] = $ip;
         }
@@ -952,6 +964,14 @@ if ( ! empty( $pn['items'] ) ) :
               /* 値段の行（6帖 → 8帖 のように、安い順。値段が空のものは出しません） */
               $iprices = array();
               foreach ( $iset as $sp_post ) {
+                /* 1つの商品に「広さと価格」を何行でも入れられるようにしました（2026/12/22。inc/functions-pack-sizes.php） */
+                if ( function_exists( 'ymkrf_pack_sizes' ) ) {
+                  foreach ( ymkrf_pack_sizes( $sp_post->ID ) as $szr ) {
+                    if ( empty( $szr['price'] ) ) continue;
+                    $iprices[] = array( 'label' => $szr['size'], 'v' => (int) $szr['price'] );
+                  }
+                  continue;
+                }
                 $v = $ymkrf_pk_total( $sp_post->ID );
                 if ( ! $v ) continue;
                 $iprices[] = array( 'label' => $ymkrf_pk_size( get_the_title( $sp_post->ID ) ), 'v' => $v );
@@ -980,10 +1000,21 @@ if ( ! empty( $pn['items'] ) ) :
                 }
                 if ( $ibarows ) break;
               }
+              /* 写真はアイキャッチ1枚だけにしました（2026/12/22 ユーザー「イメージ写真ですが、アイキャッチに１枚だけ置く形にします。Before＆Afterは削除して」）。
+                 Before/After に入っていた値は残っていますが、ページには出しません */
+              $ibarows = array();
               if ( ! $ibarows ) {
                 foreach ( $iset as $sp_post ) {
                   if ( has_post_thumbnail( $sp_post->ID ) ) { $ithumb = (int) get_post_thumbnail_id( $sp_post->ID ); break; }
                 }
+              }
+
+              /* 説明（登録画面の「説明」欄）。入っている最初の商品のもの。カードの工事名の下に出します
+                 （2026/12/22 ユーザー「説明がフロントに無いみたいだけど」） */
+              $idesc = '';
+              foreach ( $iset as $sp_post ) {
+                $dv = trim( (string) get_post_meta( $sp_post->ID, '_ymkrf_desc', true ) );
+                if ( $dv !== '' ) { $idesc = $dv; break; }
               }
 
               /* 工事の中身も、入っている最初の商品のもの */
@@ -995,7 +1026,8 @@ if ( ! empty( $pn['items'] ) ) :
                 if ( $has ) { $ispec = $s; break; }
               }
             ?>
-              <div class="p-pack__item">
+              <?php /* id＝商品のURL（スラッグ）。商品のページを開くと、ここへ移ります（詳細ページは作らない。2026/12/22） */ ?>
+              <div class="p-pack__item" id="<?php echo esc_attr( get_post_field( 'post_name', $iset[0]->ID ) ); ?>" style="scroll-margin-top:110px">
 
                 <?php /* 写真。Before/After が入っていればそれを、無ければアイキャッチを出します */ ?>
                 <?php if ( $ibarows ) : ?>
@@ -1016,21 +1048,38 @@ if ( ! empty( $pn['items'] ) ) :
                     <?php /* 2026/11/05 ユーザー「Before&Afterの写真の箇所に、それぞれ小さく ※写真はイメージです って入れておいて」 */ ?>
                     <p class="p-pack__banote">※写真はイメージです</p>
                   </div>
-                <?php else : ?>
-                  <div class="p-pack__photo">
-                    <?php if ( $ithumb ) : ?>
-                      <?php echo wp_get_attachment_image( $ithumb, 'medium_large', false, array(
+                <?php elseif ( $ithumb ) : ?>
+                  <?php /* 写真1枚のときも、Before/After と同じく下に「※写真はイメージです」
+                           （2026/12/22 ユーザー「床リフォームの写真換えたけど、※写真はイメージですって入れて。他の2つみたいに。ここのページ全ての写真下に」）。
+                           Before/After と同じ入れもの（p-pack__ba）に入れて、見た目と並びをそろえています */ ?>
+                  <div class="p-pack__ba p-pack__ba--photo">
+                    <div class="p-pack__photo">
+                      <?php
+                      /* 写真の見せる位置（カードで切れるとき、上・まん中・下のどこを見せるか。登録画面の「写真の見せる位置」。2026/12/22） */
+                      $ymkrf_pos  = function_exists( 'ymkrf_pack_photo_pos' ) ? ymkrf_pack_photo_pos( $iset[0]->ID ) : '';
+                      $ymkrf_posx = function_exists( 'ymkrf_pack_photo_posx' ) ? ymkrf_pack_photo_posx( $iset[0]->ID ) : '';   /* 左右（2026/12/22） */
+                      $ymkrf_css  = ( $ymkrf_pos !== '' || $ymkrf_posx !== '' ) ? 'object-position:' . ( $ymkrf_posx !== '' ? $ymkrf_posx : 'center' ) . ' ' . ( $ymkrf_pos !== '' ? $ymkrf_pos : 'center' ) : '';
+                      echo wp_get_attachment_image( $ithumb, 'medium_large', false, array(
                         'alt' => esc_attr( $ibasename ),
                         'loading' => 'lazy', 'decoding' => 'async',
-                      ) ); ?>
-                    <?php else : ?>
+                      ) + ( $ymkrf_css !== '' ? array( 'style' => $ymkrf_css ) : array() ) ); ?>
+                    </div>
+                    <p class="p-pack__banote">※写真はイメージです</p>
+                  </div>
+                <?php else : ?>
+                  <?php /* 写真が無いときも、写真のあるカードと同じ大きさの枠にします（2026/12/22 ユーザー「写真の大きさはページで統一して」） */ ?>
+                  <div class="p-pack__ba p-pack__ba--photo">
+                    <div class="p-pack__photo">
                       <span class="p-pack__nophoto">［写真］</span>
-                    <?php endif; ?>
+                    </div>
                   </div>
                 <?php endif; ?>
 
                 <div class="p-pack__body">
                   <h4 class="p-pack__name"><?php echo esc_html( $ibasename ); ?></h4>
+                  <?php if ( $idesc !== '' ) : ?>
+                    <p class="p-pack__desc"><?php echo nl2br( esc_html( $idesc ) ); ?></p>
+                  <?php endif; ?>
                   <?php if ( is_array( $ispec ) ) : foreach ( $ispec as $sp ) :
                     $sbody = isset( $sp['body'] ) ? trim( (string) $sp['body'] ) : '';
                     if ( $sbody === '' ) continue; ?>
@@ -1061,6 +1110,27 @@ if ( ! empty( $pn['items'] ) ) :
           </div>
         </div>
       <?php endforeach; wp_reset_postdata(); ?>
+
+      <?php /* パソコンでは、このページのカードを全部同じ高さに（いちばん高いカードに合わせる。2026/12/22 ユーザー「要素ごとの高さが一緒じゃない」） */ ?>
+      <script>
+      (function () {
+        var mq = window.matchMedia('(min-width: 768px)');
+        function even() {
+          var items = document.querySelectorAll('.p-pack__list--wide .p-pack__item');
+          var i, max = 0;
+          for (i = 0; i < items.length; i++) items[i].style.minHeight = '';
+          return;   /* 2026/12/22 縦長のカード（横に3枚）にしたので、ページ全体でそろえるのはやめました。同じ段のカードは自動で同じ高さになります */
+          if (!mq.matches) return;
+          for (i = 0; i < items.length; i++) max = Math.max(max, items[i].offsetHeight);
+          for (i = 0; i < items.length; i++) items[i].style.minHeight = max + 'px';
+        }
+        var t;
+        function later() { clearTimeout(t); t = setTimeout(even, 120); }
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', even); else even();
+        window.addEventListener('load', even);
+        window.addEventListener('resize', later);
+      })();
+      </script>
 
       <p class="p-cat__calcnote2">
         お部屋の広さや下地の状態によって変わります。

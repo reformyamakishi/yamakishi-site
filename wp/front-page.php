@@ -42,11 +42,11 @@ get_header();
       <div class="p-hero__cta">
         <a class="c-btn c-btn--line c-btn--block" href="https://line.me/R/ti/p/@233okcdx" rel="noopener" data-cta="hero">
           <svg class="c-btn__icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.5 2 2 5.6 2 10.1c0 4 3.6 7.4 8.4 8 .3.1.8.2.9.5.1.3.1.7 0 1l-.1.9c0 .3-.2 1 .9.6 1.1-.5 6-3.5 8.2-6C21.7 13.5 22 11.9 22 10.1 22 5.6 17.5 2 12 2z"/></svg>
-          <span class="c-btn__label">LINEで相談する<span class="c-btn__sub">写真を送るだけでもOK・24時間受付</span></span>
+          <span class="c-btn__label">LINEで相談する<span class="c-btn__sub">24時間受付中！</span></span>
         </a>
         <a class="c-btn c-btn--block" href="<?php echo esc_url( home_url( '/inquiry/webrsv/' ) ); ?>" data-cta="hero">
           <svg class="c-btn__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
-          <span class="c-btn__label">ショールーム来店予約<span class="c-btn__sub">初回特典500円ヤマキシお買物券</span></span>
+          <span class="c-btn__label">ショールーム来店予約<span class="c-btn__sub">初回特典！お買物券プレゼント！</span></span>
         </a>
       </div>
 
@@ -169,7 +169,7 @@ get_header();
         </span>
         <span class="p-route__body">
           <strong>ショールーム来店予約</strong>
-          <span>実物を見て決められる。特典500円分</span>
+          <span>実物を見て決められる。特典<?php echo esc_html( ymkrf_coupon_fmt() ); ?>円分</span>
         </span>
         <span class="p-route__arrow">›</span>
       </a>
@@ -489,7 +489,7 @@ if ( function_exists( 'ymkrf_subsidy_section' ) ) ymkrf_subsidy_section(); ?>
       </a>
       <a class="p-menu__item" href="<?php echo esc_url( ymkrf_menu_cat_link( 'interior' ) ); ?>" data-icon="interior">
         <span class="p-menu__icon"></span>
-        <span class="p-menu__name">クロス・床</span><span class="p-menu__note">お部屋の模様替え</span>
+        <span class="p-menu__name">壁・床・天井</span><span class="p-menu__note">お部屋の模様替え</span><?php /* 2026/12/22 クロス・床 → 壁・床・天井（ユーザー「リフォーム消して」） */ ?>
       </a>
       <a class="p-menu__item" href="<?php echo esc_url( ymkrf_menu_cat_link( 'renovation' ) ); ?>" data-icon="renovation">
         <span class="p-menu__icon"></span>
@@ -994,10 +994,10 @@ if ( $ymkrf_cols && $ymkrf_cols->have_posts() ) :
       </a>
       <a class="c-btn c-btn--line c-btn--block" href="https://line.me/R/ti/p/@233okcdx" rel="noopener" data-cta="footer_cta">
         <svg class="c-btn__icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.5 2 2 5.6 2 10.1c0 4 3.6 7.4 8.4 8 .3.1.8.2.9.5.1.3.1.7 0 1l-.1.9c0 .3-.2 1 .9.6 1.1-.5 6-3.5 8.2-6C21.7 13.5 22 11.9 22 10.1 22 5.6 17.5 2 12 2z"/></svg>
-        <span class="c-btn__label">LINEで相談する<span class="c-btn__sub">写真を送るだけでもOK・24時間受付</span></span>
+        <span class="c-btn__label">LINEで相談する<span class="c-btn__sub">24時間受付中！</span></span>
       </a>
       <a class="c-btn c-btn--block" href="<?php echo esc_url( home_url( '/inquiry/webrsv/' ) ); ?>" data-cta="footer_cta">
-        <span class="c-btn__label">来店予約する<span class="c-btn__sub">ネット予約で500円分の特典</span></span>
+        <span class="c-btn__label">来店予約する<span class="c-btn__sub">ネット予約で<?php echo esc_html( ymkrf_coupon_fmt() ); ?>円分の特典</span></span>
       </a>
     </div>
 

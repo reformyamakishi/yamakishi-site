@@ -142,6 +142,12 @@ require_once get_stylesheet_directory() . '/inc/functions-autoupdate.php';
 /* ダッシュボードの商品一覧を見出しで分ける（給湯器：ガス／石油）（2026/12/18） */
 require_once get_stylesheet_directory() . '/inc/functions-admin-groups.php';
 
+/* 来店予約の特典（お買物券）の金額。設定 → 来店予約の特典 で、期間を決めて自動で切りかえ（2026/12/22） */
+require_once get_stylesheet_directory() . '/inc/functions-coupon.php';
+
+/* クロス・床／内装・改装／窓・断熱：1つの工事に「広さと価格」を何行でも（6帖・8帖をまとめる）（2026/12/22） */
+require_once get_stylesheet_directory() . '/inc/functions-pack-sizes.php';
+
 /* アイキャッチ画像を使えるようにする */
 add_action( 'after_setup_theme', function () {
 	add_theme_support( 'title-tag' );

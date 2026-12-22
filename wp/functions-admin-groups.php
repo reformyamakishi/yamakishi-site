@@ -161,3 +161,81 @@ add_action( 'admin_head-edit.php', function () {
 	}
 	</style>';
 } );
+
+/* 設定 → 一般 の「日付形式」「時刻形式」のカスタム欄が狭くて、年月日が見えなかったので広げます
+   （2026/12/22 ユーザー「カスタムのところ、幅が狭くて年月日が見にくい」） */
+add_action( 'admin_head-options-general.php', function () {
+	echo '<style>#date_format_custom,#time_format_custom{width:160px !important}</style>';
+} );
+
+/* 左メニューの「設定」を、いちばん上の「ダッシュボード」のすぐ下へ
+   （2026/12/22 ユーザー「設定は、一番上のダッシュボードと書いてある下にして」。
+     設定の中に、来店予約の特典・お知らせ帯・補助金が入っているため） */
+add_filter( 'custom_menu_order', '__return_true' );
+add_filter( 'menu_order', function ( $order ) {
+	if ( ! is_array( $order ) ) return $order;
+	$set  = array_search( 'options-general.php', $order, true );
+	$dash = array_search( 'index.php', $order, true );
+	if ( $set === false || $dash === false ) return $order;
+	unset( $order[ $set ] );
+	$order = array_values( $order );
+	$dash  = array_search( 'index.php', $order, true );
+	array_splice( $order, $dash + 1, 0, array( 'options-general.php' ) );
+	return $order;
+}, 100 );
+
+/* クロス・床（interior）など、パック料金の分類の一覧も、工事ごとに見出しで分けます
+   （2026/12/22 ユーザー「クッションフロア → クッションフロア、畳→フローリングなどカテゴリで一覧分けて見やすくして」）
+   ・見出し＝「まとまり（床リフォーム・クロスリフォームなど）」（6帖・8帖は1つの商品にまとめたため。2026/12/22）
+   ・見出しの順は、いまの一覧で先に出てくる順。まとまりの中の並びも、いまの一覧の並びのまま
+   ・ホームページの「6帖・8帖を1枚のカードにまとめる」のと同じ分け方です */
+add_action( 'admin_footer-edit.php', function () {
+	if ( ! function_exists( 'get_current_screen' ) ) return;
+	$sc = get_current_screen();
+	if ( ! $sc || $sc->post_type !== 'ymkrf_product' ) return;
+	$cat = isset( $_GET['ymkrf_product_cat'] ) ? sanitize_title( wp_unslash( $_GET['ymkrf_product_cat'] ) ) : '';
+	if ( ! function_exists( 'ymkrf_pack_cats' ) || ! in_array( $cat, ymkrf_pack_cats(), true ) ) return;
+	?>
+	<style>
+	  #the-list tr.ymkrf-pgrp-head > th{padding:12px 10px 8px;background:#fff4f0;border-left:4px solid #fe3301;font-size:14px;font-weight:700;color:#1d2327}
+	  #the-list tr.ymkrf-pgrp-head > th small{margin-left:8px;font-weight:400;color:#646970}
+	  #the-list tr.ymkrf-pgrp-head > th .grp{display:inline-block;margin-right:8px;padding:1px 8px;border-radius:9px;background:#fe3301;color:#fff;font-size:11px;font-weight:700;vertical-align:1px}
+	</style>
+	<script>
+	(function () {
+	  var list = document.getElementById('the-list');
+	  if (!list) return;
+	  var rows = Array.prototype.slice.call(list.querySelectorAll(':scope > tr'));
+	  if (!rows.length || (rows.length === 1 && rows[0].classList.contains('no-items'))) return;
+	  var head = document.querySelector('.wp-list-table thead tr');
+	  var cols = head ? head.children.length : 8;
+	  function base(t) { return t.replace(/\s*[（(][^（）()]*[）)]\s*$/, '').trim(); }
+	  var order = [], map = {};
+	  rows.forEach(function (r) {
+	    var a = r.querySelector('.row-title');
+	    var g = r.querySelector('td.column-ymkrf_pk_group');
+	    var name = base(a ? a.textContent : '');
+	    var grp  = g ? g.textContent.replace(/\s+/g, ' ').trim() : '';
+	    if (grp === '—') grp = '';
+	    /* 2026/12/22 6帖・8帖を1つの商品にまとめたので、見出しは「まとまり（床リフォーム など）」で分けます */
+	    var key = grp;
+	    name = grp;
+	    if (!map[key]) { map[key] = { grp: grp, name: name, rows: [] }; order.push(key); }
+	    map[key].rows.push(r);
+	  });
+	  order.forEach(function (k) {
+	    var g = map[k];
+	    var tr = document.createElement('tr');
+	    tr.className = 'ymkrf-pgrp-head';
+	    var th = document.createElement('th');
+	    th.colSpan = cols;
+	    th.appendChild(document.createTextNode(g.grp || 'まとまり（見出し）が入っていないもの'));
+	    var s = document.createElement('small'); s.textContent = g.rows.length + '件'; th.appendChild(s);
+	    tr.appendChild(th);
+	    list.appendChild(tr);
+	    g.rows.forEach(function (r) { list.appendChild(r); });
+	  });
+	})();
+	</script>
+	<?php
+} );

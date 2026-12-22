@@ -98,19 +98,21 @@ function ymkrf_topbar_notice() {
 /* ============================================================
    管理画面（左メニュー「お知らせ帯」。補助金のすぐ上）
    ============================================================ */
+/* 2026/12/22 ユーザー「お知らせ帯や補助金も設定の下にして」「設定の部類になると思う」
+   → 左メニューの「設定」の中（来店予約の特典のつぎ）に移しました */
 add_action( 'admin_menu', function () {
-	add_menu_page( 'お知らせ帯（全ページいちばん上）', 'お知らせ帯', 'edit_others_posts', 'ymkrf-topbar',
-		'ymkrf_topbar_admin_page', 'dashicons-flag', '7.3' );
-} );
+	add_submenu_page( 'options-general.php', 'お知らせ帯（全ページいちばん上）', 'お知らせ帯', 'edit_others_posts', 'ymkrf-topbar',
+		'ymkrf_topbar_admin_page' );
+}, 20 );
 
 /* メニューの名前の横に OPEN（本数）／CLOSE を小さく出します */
 add_action( 'admin_menu', function () {
-	global $menu;
-	if ( ! is_array( $menu ) ) return;
-	foreach ( $menu as $k => $m ) {
+	global $submenu;
+	if ( empty( $submenu['options-general.php'] ) ) return;
+	foreach ( $submenu['options-general.php'] as $k => $m ) {
 		if ( isset( $m[2] ) && $m[2] === 'ymkrf-topbar' ) {
 			$cnt = count( ymkrf_topbar_open_rows() );
-			$menu[ $k ][0] = 'お知らせ帯 <span style="display:inline-block;margin-left:4px;padding:0 6px;border-radius:9px;font-size:10px;line-height:17px;font-weight:700;'
+			$submenu['options-general.php'][ $k ][0] = 'お知らせ帯 <span style="display:inline-block;margin-left:4px;padding:0 6px;border-radius:9px;font-size:10px;line-height:17px;font-weight:700;'
 				. ( $cnt ? 'background:#00a32a;color:#fff' : 'background:#8c8f94;color:#fff' ) . '">' . ( $cnt ? 'OPEN' . ( $cnt > 1 ? ' ' . $cnt : '' ) : 'CLOSE' ) . '</span>';
 		}
 	}
@@ -134,7 +136,7 @@ add_action( 'admin_init', function () {
 		);
 	}
 	update_option( 'ymkrf_topbar', array( 'rows' => $rows ), false );
-	wp_safe_redirect( admin_url( 'admin.php?page=ymkrf-topbar&saved=1' ) );
+	wp_safe_redirect( admin_url( 'options-general.php?page=ymkrf-topbar&saved=1' ) );
 	exit;
 } );
 

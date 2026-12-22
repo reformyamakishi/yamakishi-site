@@ -146,6 +146,11 @@ get_header(); ?>
   <div class="l-wrap">
 
     <?php if ( have_posts() ) : ?>
+      <?php /* 並び順のご案内（2026/12/21 ユーザー「お客様にも直近順と分かるように、何かテキスト入れたい」）。
+               並び順は inc/functions-works-order.php（案件番号＝施工年月の新しい順） */ ?>
+      <p class="p-works__sortnote">直近の施工事例はこちら</p>
+      <style>.p-works__sortnote{margin:-40px 0 32px;font-size:13px;font-weight:900;color:var(--ink-sub);letter-spacing:.08em;text-align:center}
+        @media (max-width:767px){.p-works__sortnote{margin:-20px 0 24px}}</style>
       <div class="p-works__grid">
         <?php $wi = 0; while ( have_posts() ) : the_post();
           $id     = get_the_ID();

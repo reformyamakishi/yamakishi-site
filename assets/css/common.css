@@ -143,11 +143,20 @@ address{ font-style:normal; }
   color:var(--brand); margin-bottom:8px;
 }
 .c-head__title{ font-size:clamp(23px,5vw,34px); font-weight:900; letter-spacing:.01em; }
-/* 黄色いマーカー線。見出しのどこで使っても効くようにしています */
+/* 見出しの強調（.marker）。
+   前は下に色の線（マーカー）を引いていましたが、背景の色はやめて、ロゴと同じ色の文字にしました
+   （2026/12/22 ユーザー「ステップ1の背景消して、文字の色をロゴと同じいろにして。他にもこんなやつあったら同様に変更して」）。
+   ★トップページ（body.home）は「トップページは触らないで」の決まりがあるので、前のマーカー線のままにしています */
 .c-head__title .marker,
 .marker{
+  background:none;
+  color:var(--brand);
+}
+body.home .c-head__title .marker,
+body.home .marker{
   background:linear-gradient(transparent 62%, var(--brand-tint2) 62%);
   padding-inline:.08em;
+  color:inherit;
 }
 .c-head__title .em{ color:var(--brand); }
 .c-head__lead{ margin-top:14px; color:var(--ink-sub); font-size:16px; }
@@ -277,6 +286,8 @@ address{ font-style:normal; }
 .p-header__tel strong{ display:block; font-size:23px; font-weight:900; letter-spacing:0; color:var(--brand-dark); }
 /* ボタンが4つ並ぶので、横幅を少し詰めています（LINE・お見積り・来店予約） */
 .p-header__cta .c-btn{ min-height:48px; padding:10px 13px; font-size:13.5px; white-space:nowrap; box-shadow:0 3px 0 var(--btn-shadow); }
+/* 3つのボタン（LINEで相談・無料お見積り・来店予約）の幅をそろえます。「来店予約」だけ狭く見えていたため（2026/12/22） */
+.p-header__cta .c-btn{ min-width:112px; }
 
 /* ハンバーガー */
 .p-hamburger{

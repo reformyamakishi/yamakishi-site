@@ -128,6 +128,9 @@ get_header();
   </div>
 </div>
 
+<?php /* 見出しの強調は、背景の色をやめて、ロゴと同じ色の文字に（2026/12/21 ユーザー指示） */ ?>
+<style>.p-shops__brandtxt{color:var(--brand,#fe3301)}
+  .p-shopwhy{align-items:stretch}.p-shopwhy__card{box-sizing:border-box;height:100%}   /* 3つのカードの高さをそろえる（2026/12/22） */</style>
 <!-- =========== 地図からえらぶ =========== -->
 <?php /* 石川・福井の地図（チラシページと同じものです）。
          押すと、そのお店のところへ移動します。
@@ -136,7 +139,7 @@ get_header();
 <section class="l-section">
   <div class="l-wrap">
     <div class="c-head">
-      <h2 class="c-head__title"><span class="marker">地図</span>からえらぶ</h2>
+      <h2 class="c-head__title"><span class="p-shops__brandtxt">地図</span>からえらぶ</h2>
       <p class="c-head__lead">お店の名前を押すと、そのお店のご案内へ移動します。</p>
     </div>
     <?php ymkrf_flyer_map( $shops, '', '', 'shop' ); ?>
@@ -149,7 +152,7 @@ get_header();
 <section class="l-section l-section--soft">
   <div class="l-wrap l-wrap--narrow">
     <div class="c-head">
-      <h2 class="c-head__title">お住まいの<span class="marker">市や町</span>から探す</h2>
+      <h2 class="c-head__title">お住まいの<span class="p-shops__brandtxt">市や町</span>から探す</h2>
       <p class="c-head__lead">お住まいの地域を押すと、その市や町のリフォームのご案内へ移動します。</p>
     </div>
 
@@ -200,7 +203,7 @@ foreach ( $shops as $s ) :
 <section class="l-section<?php echo $soft; ?>" id="pref-<?php echo ( $pref_now === '石川県' ) ? 'ishikawa' : 'fukui'; ?>">
   <div class="l-wrap">
     <div class="c-head">
-      <h2 class="c-head__title"><?php echo esc_html( $pref_now ); ?>の<span class="marker">お店</span></h2>
+      <h2 class="c-head__title"><span class="p-shops__brandtxt"><?php echo esc_html( $pref_now ); ?></span>のお店</h2>
     </div>
     <div class="p-shoplist">
 <?php endif; ?>
@@ -409,12 +412,13 @@ foreach ( $shops as $s ) :
 </section>
 
 <!-- =========== エリアについて =========== -->
+<?php /* カードの見出しが1行に入るよう、ここだけ幅を広げました（2026/12/22 ユーザー「1列にしてほしい」） */ ?>
 <section class="l-section l-section--soft">
-  <div class="l-wrap l-wrap--narrow">
+  <div class="l-wrap">
     <div class="c-head">
       <img class="p-lpchara c-chara--float" src="<?php echo $asset; ?>/assets/img/character/char-truck.webp"
            width="640" height="359" alt="" loading="lazy" decoding="async">
-      <h2 class="c-head__title">お店が近いと、<span class="marker">こんなに違います</span></h2>
+      <h2 class="c-head__title">お店が近いと、こんなに<span class="p-shops__brandtxt">便利</span></h2>
     </div>
 
     <div class="p-shopwhy" data-reveal>
@@ -431,7 +435,7 @@ foreach ( $shops as $s ) :
       <div class="p-shopwhy__card">
         <p class="p-shopwhy__n"><b>24</b><span>時間</span></p>
         <p class="p-shopwhy__t">年中無休でトラブルに対応</p>
-        <p>深夜に給湯器が故障して「お湯が出ない！」というときも、当社の従業員が対応します。</p>
+        <p>深夜に給湯器が故障して「お湯が出ない！」「水漏れしている」などのトラブルも、当社の従業員が対応します。</p>
       </div>
     </div>
 
@@ -463,7 +467,7 @@ foreach ( $shops as $s ) :
     <div class="p-lpcta">
       <img class="p-lpcta__chara" src="<?php echo $asset; ?>/assets/img/character/char-stand.webp" width="503" height="640"
            alt="" loading="lazy" decoding="async">
-      <h2 class="p-lpcta__title">お近くの<span class="marker">お店</span>から、うかがいます</h2>
+      <h2 class="p-lpcta__title"><span class="p-shops__brandtxt">お近くのお店</span>から、うかがいます</h2>
       <p class="p-lpcta__text">
         見積り・現地調査は無料です。しつこい営業は一切いたしません。<br>
         どのお店が担当か分からないときも、そのままご連絡ください。
@@ -473,7 +477,7 @@ foreach ( $shops as $s ) :
           <span class="c-btn__label">LINEで相談する<span class="c-btn__sub">写真を送るだけでもOK・24時間受付</span></span>
         </a>
         <a class="c-btn c-btn--block" href="<?php echo esc_url( home_url( '/inquiry/webrsv/' ) ); ?>" data-cta="shops-cta">
-          <span class="c-btn__label">ショールーム来店予約<span class="c-btn__sub">初回特典500円ヤマキシお買物券<br>※展示のない店舗もあります</span></span>
+          <span class="c-btn__label">ショールーム来店予約<span class="c-btn__sub">初回特典<?php echo esc_html( ymkrf_coupon_fmt() ); ?>円ヤマキシお買物券<br>※展示のない店舗もあります</span></span>
         </a>
         <a class="c-btn c-btn--ghost c-btn--block" href="tel:0800-777-3331" data-cta="shops-cta">
           <span class="c-btn__label">0800-777-3331<span class="c-btn__sub">通話無料・受付 9:00〜17:00</span></span>

@@ -120,7 +120,9 @@
   font-size:clamp(20px,4.6vw,27px); font-weight:900; text-wrap:balance;
 }
 /* この枠は背景がうすい赤なので、マーカーは黄色にしないと見えません */
-.p-pagecta__title .marker{ background:linear-gradient(transparent 62%, #ffe27a 62%); }
+/* 見出しの強調は、背景をやめてロゴと同じ色の文字に（2026/12/22。common.css の .marker と同じ） */
+body:not(.home) .p-pagecta__title .marker{ background:none; color:var(--brand); }
+body.home .p-pagecta__title .marker{ background:linear-gradient(transparent 62%, #ffe27a 62%); }
 /* スマホでは本文を少し小さく（2行の説明が主張しすぎないように） */
 .p-pagecta__text{
   margin-top:10px; font-size:clamp(13px,3.5vw,15px); line-height:1.85; color:var(--ink-sub);

@@ -63,7 +63,7 @@ $steps = array(
 	array( 'ttl' => 'アンケートご記入',
 	       'txt' => 'いただいたご意見は、サービスの改善に活かしています。' ),
 	array( 'ttl' => 'お買物券プレゼント',
-	       'txt' => 'ヤマキシお買物券500円分をお渡しします。（初回のご来店の方のみ）',
+	       'txt' => 'ヤマキシお買物券' . ymkrf_coupon_fmt() . '円分をお渡しします。（初回のご来店の方のみ）',
 	       'gift' => true ),
 );
 
@@ -179,7 +179,7 @@ get_header();
     <div class="p-benefit__box">
       <div class="p-benefit__body">
         <span class="p-benefit__tag">初回のみ</span>
-        <h2 class="p-benefit__title">ヤマキシお買物券<br><em>500円分</em>プレゼント</h2>
+        <h2 class="p-benefit__title">ヤマキシお買物券<br><em><?php echo esc_html( ymkrf_coupon_fmt() ); ?>円分</em>プレゼント</h2>
         <p class="p-benefit__text">
           ネットからご予約のうえ、はじめてご来店いただいた方に、
           ホームセンターヤマキシでお使いいただけるお買物券をお渡しします。
@@ -190,13 +190,24 @@ get_header();
           <li>お電話でのご予約は対象外です。このページからのご予約が対象になります。</li>
         </ul>
       </div>
-      <figure class="p-benefit__fig">
-        <picture>
+      <?php /* 券の写真。1,000円のときは500円券を2枚重ねて出します（2026/12/22 ユーザー「500円券、重ねて2枚に見えるようにして」）。
+               金額は 設定 → 来店予約の特典 */
+      $ymkrf_cpn = ymkrf_coupon_count(); ?>
+      <figure class="p-benefit__fig<?php echo $ymkrf_cpn > 1 ? ' p-benefit__fig--stack' : ''; ?>" style="--cpn:<?php echo (int) $ymkrf_cpn; ?>">
+        <?php for ( $ymkrf_i = 0; $ymkrf_i < $ymkrf_cpn; $ymkrf_i++ ) : ?>
+        <picture<?php echo $ymkrf_i ? ' aria-hidden="true"' : ''; ?> style="--i:<?php echo (int) $ymkrf_i; ?>">
           <source srcset="<?php echo $dir; ?>/assets/img/common/coupon-500.webp" type="image/webp">
           <img src="<?php echo $dir; ?>/assets/img/common/coupon-500.jpg" width="900" height="454"
-               alt="ホームセンターヤマキシのお買物券 金500円券" loading="lazy" decoding="async">
+               alt="<?php echo $ymkrf_i ? '' : esc_attr( 'ホームセンターヤマキシのお買物券 金500円券' . ( $ymkrf_cpn > 1 ? '×' . $ymkrf_cpn . '枚' : '' ) ); ?>" loading="lazy" decoding="async">
         </picture>
+        <?php endfor; ?>
       </figure>
+      <?php if ( $ymkrf_cpn > 1 ) : ?>
+      <style>
+        .p-benefit__fig--stack{display:grid;padding:0 calc((var(--cpn) - 1) * 6%) calc((var(--cpn) - 1) * 9%) 0}
+        .p-benefit__fig--stack picture{display:block;grid-area:1/1;transform:translate(calc(var(--i) * 6%),calc(var(--i) * 18%)) rotate(calc(var(--i) * 4deg))}
+      </style>
+      <?php endif; ?>
     </div>
   </div>
 </section>

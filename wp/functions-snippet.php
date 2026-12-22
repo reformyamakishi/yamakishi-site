@@ -65,7 +65,7 @@ function ymkrf_crumb_ld( $crumbs ) {
 }
 endif;
 
-if ( ! defined( 'YMKRF_VER' ) ) define( 'YMKRF_VER', '5.9.4' );   // ファイル更新時はここを上げるとキャッシュが切れます
+if ( ! defined( 'YMKRF_VER' ) ) define( 'YMKRF_VER', '5.9.15' );   // ファイル更新時はここを上げるとキャッシュが切れます
 
 /* ============================================================
    1. CSS / JS の読み込み
@@ -500,7 +500,7 @@ add_action( 'wp', function () {
 
 add_filter( 'document_title_parts', function ( $parts ) {
 	if ( get_query_var( 'ymkrf_webrsv' ) ) {
-		$parts['title'] = 'ネット来店予約｜初回はヤマキシお買物券500円分プレゼント';
+		$parts['title'] = 'ネット来店予約｜初回はヤマキシお買物券' . ( function_exists( 'ymkrf_coupon_fmt' ) ? ymkrf_coupon_fmt() : '500' ) . '円分プレゼント';   /* 金額は 設定 → 来店予約の特典（2026/12/22） */
 		unset( $parts['tagline'] );
 	}
 	return $parts;

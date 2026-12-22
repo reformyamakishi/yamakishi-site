@@ -291,7 +291,7 @@ if ( $ymkrf_ep ) : ymkrf_ep_output( 'faq', $ymkrf_ep ); else : ?>
           <span class="c-btn__label">LINEで相談する<span class="c-btn__sub">写真を送るだけでもOK・24時間受付</span></span>
         </a>
         <a class="c-btn c-btn--block" href="<?php echo esc_url( home_url( '/inquiry/webrsv/' ) ); ?>" data-cta="faq-cta">
-          <span class="c-btn__label">ショールーム来店予約<span class="c-btn__sub">初回特典500円ヤマキシお買物券<br>※展示のない店舗もあります</span></span>
+          <span class="c-btn__label">ショールーム来店予約<span class="c-btn__sub">初回特典<?php echo esc_html( ymkrf_coupon_fmt() ); ?>円ヤマキシお買物券<br>※展示のない店舗もあります</span></span>
         </a>
         <a class="c-btn c-btn--ghost c-btn--block" href="tel:0800-777-3331" data-cta="faq-cta">
           <span class="c-btn__label">0800-777-3331<span class="c-btn__sub">通話無料・受付 9:00〜17:00</span></span>

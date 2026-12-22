@@ -44,6 +44,8 @@ function ymkrf_pk_list_total( $id ) {
 
 /** その商品の写真（Before/After の after → before → アイキャッチ の順）。無ければ 0 */
 function ymkrf_pk_list_photo( $id ) {
+	/* 2026/12/22 写真はアイキャッチ1枚にしたので、アイキャッチだけを見ます（Before/After はページに出さないため） */
+	return has_post_thumbnail( $id ) ? (int) get_post_thumbnail_id( $id ) : 0;
 	$ba = get_post_meta( $id, '_ymkrf_ba', true );
 	if ( is_array( $ba ) ) {
 		foreach ( $ba as $r ) {
@@ -75,6 +77,23 @@ add_filter( 'manage_ymkrf_product_posts_columns', function ( $cols ) {
 add_action( 'manage_ymkrf_product_posts_custom_column', function ( $col, $post_id ) {
 	if ( strpos( $col, 'ymkrf_pk_' ) !== 0 ) return;
 	$title = get_the_title( $post_id );
+
+	/* 「広さと価格」の行があるときは、行ごとに広さと価格を出します（2026/12/22。inc/functions-pack-sizes.php） */
+	if ( function_exists( 'ymkrf_pack_sizes' ) && in_array( $col, array( 'ymkrf_pk_size', 'ymkrf_pk_price' ), true ) ) {
+		foreach ( ymkrf_pack_sizes( $post_id ) as $r ) {
+			echo '<div class="ymkrf-pkl__line">';
+			if ( $col === 'ymkrf_pk_size' ) {
+				echo $r['size'] !== '' ? '<span class="ymkrf-pkl__size">' . esc_html( $r['size'] ) . '</span>' : '<span class="ymkrf-pkl__none">—</span>';
+			} elseif ( $r['price'] ) {
+				$man = rtrim( rtrim( number_format( $r['price'] / 10000, 1, '.', '' ), '0' ), '.' );
+				echo '<b class="ymkrf-pkl__man">' . esc_html( $man ) . '万円〜</b> <small class="ymkrf-pkl__yen">' . esc_html( number_format( $r['price'] ) ) . '円</small>';
+			} else {
+				echo '<span class="ymkrf-pkl__red">未入力</span>';
+			}
+			echo '</div>';
+		}
+		return;
+	}
 
 	if ( $col === 'ymkrf_pk_size' ) {
 		$s = ymkrf_pk_list_size( $title );
@@ -132,7 +151,7 @@ add_filter( 'the_posts', function ( $posts, $q ) {
 	if ( ! empty( $_GET['orderby'] ) ) return $posts;   /* phpcs:ignore 見出しを押して並べかえたときは、そのまま */
 	if ( count( $posts ) < 2 ) return $posts;
 
-	$gorder = array( '床リフォーム', '部屋リフォーム', 'クロスリフォーム', '窓リフォーム', '断熱リフォーム' );
+	$gorder = array( '壁リフォーム', 'お部屋の壁リフォーム', '床リフォーム', '天井リフォーム', '部屋リフォーム', 'クロスリフォーム', '窓リフォーム', '断熱リフォーム' );
 
 	/* 同じまとまりの中の工事の順番は、ホームページ（フロント）と同じにします
 	   （2026/11/05 ユーザー「編集ページもフロントと同じ並びにして」）。
@@ -190,8 +209,8 @@ add_action( 'admin_notices', function () {
 	if ( ! $names ) return;
 	$url = admin_url( 'edit.php?post_type=ymkrf_product&ymkrf_product_cat=interior' );
 	echo '<div class="notice notice-info"><p><b>床リフォーム</b>（' . esc_html( implode( '／', array_keys( $names ) ) )
-	   . '）は「クロス・床」に入っています。ホームページの内装・改装のページにも、自動で出ます。'
-	   . ' 直すときは <a href="' . esc_url( $url ) . '">クロス・床の一覧</a> からどうぞ。</p></div>';
+	   . '）は「壁・床・天井リフォーム」に入っています。ホームページの内装・改装のページにも、自動で出ます。'
+	   . ' 直すときは <a href="' . esc_url( $url ) . '">壁・床・天井リフォームの一覧</a> からどうぞ。</p></div>';
 } );
 
 
@@ -211,6 +230,8 @@ add_action( 'admin_head', function () {
 	.ymkrf-pkl__size{display:inline-block;padding:3px 10px;border-radius:999px;background:#fff1eb;color:#c92800;font-weight:700;white-space:nowrap}
 	.ymkrf-pkl__man{font-size:15px;color:#c92800}
 	.ymkrf-pkl__yen{color:#787c82}
+	.ymkrf-pkl__line{display:flex;align-items:center;min-height:30px;white-space:nowrap}
+	.wp-list-table .column-ymkrf_pk_price{width:190px}
 	.ymkrf-pkl__red{color:#b32d2e}
 	.ymkrf-pkl__none{color:#a7aaad}
 	.ymkrf-pkl__ph img{display:block;width:64px;height:64px;object-fit:cover;border-radius:6px}

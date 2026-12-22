@@ -123,19 +123,20 @@ function ymkrf_subsidy_section() {
 /* ============================================================
    管理画面（左メニュー「補助金」。お知らせのすぐ下）
    ============================================================ */
+/* 2026/12/22 ユーザー「お知らせ帯や補助金も設定の下にして」→ 左メニューの「設定」の中（お知らせ帯のつぎ）に移しました */
 add_action( 'admin_menu', function () {
-	add_menu_page( '補助金のお知らせ', '補助金', 'edit_others_posts', 'ymkrf-subsidy',
-		'ymkrf_subsidy_admin_page', 'dashicons-megaphone', '7.5' );
-} );
+	add_submenu_page( 'options-general.php', '補助金のお知らせ', '補助金', 'edit_others_posts', 'ymkrf-subsidy',
+		'ymkrf_subsidy_admin_page' );
+}, 21 );
 
 /* メニューの名前の横に OPEN／CLOSE を小さく出します */
 add_action( 'admin_menu', function () {
-	global $menu;
-	if ( ! is_array( $menu ) ) return;
-	foreach ( $menu as $k => $m ) {
+	global $submenu;
+	if ( empty( $submenu['options-general.php'] ) ) return;
+	foreach ( $submenu['options-general.php'] as $k => $m ) {
 		if ( isset( $m[2] ) && $m[2] === 'ymkrf-subsidy' ) {
 			$open = ymkrf_subsidy_is_open();
-			$menu[ $k ][0] = '補助金 <span style="display:inline-block;margin-left:4px;padding:0 6px;border-radius:9px;font-size:10px;line-height:17px;font-weight:700;'
+			$submenu['options-general.php'][ $k ][0] = '補助金 <span style="display:inline-block;margin-left:4px;padding:0 6px;border-radius:9px;font-size:10px;line-height:17px;font-weight:700;'
 				. ( $open ? 'background:#00a32a;color:#fff' : 'background:#8c8f94;color:#fff' ) . '">' . ( $open ? 'OPEN' : 'CLOSE' ) . '</span>';
 		}
 	}
@@ -164,7 +165,7 @@ add_action( 'admin_init', function () {
 		$new[ $k ] = isset( $in[ $k ] ) ? sanitize_textarea_field( $in[ $k ] ) : '';
 	}
 	update_option( 'ymkrf_subsidy', $new, false );
-	wp_safe_redirect( admin_url( 'admin.php?page=ymkrf-subsidy&saved=1' ) );
+	wp_safe_redirect( admin_url( 'options-general.php?page=ymkrf-subsidy&saved=1' ) );
 	exit;
 } );
 
@@ -182,7 +183,7 @@ function ymkrf_subsidy_admin_page() {
 	  <?php endif; ?>
 	  <p>補助金（住宅省エネキャンペーンなど）が始まったら <b>OPEN</b>、終わったら <b>CLOSE</b> にして保存してください。<br>
 	     CLOSE にすると、トップページの「補助金」のコーナーが消えます。中身は消えずに残るので、次の年は書きかえて OPEN にするだけです。<br>
-	     <b>全ページいちばん上の赤い帯</b>は、左メニューの<a href="<?php echo esc_url( admin_url( 'admin.php?page=ymkrf-topbar' ) ); ?>">「お知らせ帯」</a>で設定します（補助金以外のお知らせにも使えるように分けました）。<br>
+	     <b>全ページいちばん上の赤い帯</b>は、「設定」の中の<a href="<?php echo esc_url( admin_url( 'options-general.php?page=ymkrf-topbar' ) ); ?>">「お知らせ帯」</a>で設定します（補助金以外のお知らせにも使えるように分けました）。<br>
 	     入力欄の <span class="ys-num">1</span> などの番号は、右の「イメージ」の同じ番号の場所に入ります。文字を打つと、イメージもすぐ変わります（保存するまでページには出ません）。</p>
 
 	  <form method="post">

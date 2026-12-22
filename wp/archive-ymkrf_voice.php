@@ -135,6 +135,11 @@ get_header(); ?>
   <div class="l-wrap">
 
     <?php if ( have_posts() ) : ?>
+      <?php /* 並び順のご案内（2026/12/21 ユーザー「ここも同じようにして」＝施工事例の一覧と同じ）。
+               並び順は inc/functions-voice.php（案件番号の新しい順） */ ?>
+      <p class="p-voice__sortnote">直近のお客様の声はこちら</p>
+      <style>.p-voice__sortnote{margin:-40px 0 32px;font-size:13px;font-weight:900;color:var(--ink-sub);letter-spacing:.08em;text-align:center}
+        @media (max-width:767px){.p-voice__sortnote{margin:-20px 0 24px}}</style>
       <div class="p-voice__grid p-voice__grid--list">
         <?php while ( have_posts() ) : the_post();
           $id    = get_the_ID();

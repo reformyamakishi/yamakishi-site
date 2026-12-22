@@ -679,7 +679,8 @@ add_action( 'admin_footer', function () {
    すでにカタログを入れてある商品では、消えないように出したまま */
 add_action( 'add_meta_boxes_ymkrf_product', function ( $post ) {
 	/* エコキュート・給湯器も出さない（2026/12/18） */
-	if ( ! function_exists( 'ymkrf_product_current_cat' ) || ! in_array( ymkrf_product_current_cat( $post->ID ), array( 'ventilation', 'ecocute', 'boiler' ), true ) ) return;
+	/* クロス・床／内装・改装／窓・断熱も出さない（2026/12/22 ユーザー「カタログ入れる場所は削除して」） */
+	if ( ! function_exists( 'ymkrf_product_current_cat' ) || ! in_array( ymkrf_product_current_cat( $post->ID ), array( 'ventilation', 'ecocute', 'boiler', 'interior', 'renovation', 'window' ), true ) ) return;
 	if ( (string) get_post_meta( $post->ID, '_ymkrf_cat_url', true ) !== '' || (int) get_post_meta( $post->ID, '_ymkrf_cat_img', true ) ) return;
 	remove_meta_box( 'ymkrf_product_catalog', 'ymkrf_product', 'normal' );
 }, 99 );
@@ -816,6 +817,13 @@ add_action( 'admin_init', function () {
 	update_option( 'ymkrf_eco_price_split_v1', array( 'at' => current_time( 'mysql' ), 'before' => $log ), false );
 } );
 
+/** クロス・床の3つの種類（えらぶ欄の中身・ページの見出し・並び順）。2026/12/22 ユーザー「壁・床・天井」 */
+if ( ! function_exists( 'ymkrf_interior_groups' ) ) :
+function ymkrf_interior_groups() {
+	return array( '壁リフォーム', '床リフォーム', '天井リフォーム' );   /* 2026/12/22「お部屋の壁リフォーム→壁リフォーム」 */
+}
+endif;
+
 /** パック商品（標準工事費＋商品代で見せる分類）か（2026/12/09） */
 if ( ! function_exists( 'ymkrf_product_is_pack_cat' ) ) :
 function ymkrf_product_is_pack_cat( $cat ) {
@@ -859,8 +867,11 @@ function ymkrf_product_fields_for( $cat = '' ) {
 	if ( in_array( $cat, ymkrf_pack_cats(), true ) ) {
 		/* 2026/11/03 工期・説明を足しました（ユーザー「旧サイトから読み取って完成させて」。
 		   旧サイトの工期・説明文をダッシュボードで直せるように） */
+		/* 2026/12/22 価格の欄（_ymkrf_work）は出さず、「広さと価格」の枠（inc/functions-pack-sizes.php）で入れます
+		   （ユーザー「６畳と８畳など、大きさによって値段がちがいますがやることは同じです、登録ページ改修して」） */
 		$keep = array( '_ymkrf_grade', '_ymkrf_name', '_ymkrf_catch', '_ymkrf_sub',
-		               '_ymkrf_pts', '_ymkrf_work', '_ymkrf_days', '_ymkrf_desc' );
+		               '_ymkrf_pts', '_ymkrf_days', '_ymkrf_desc' );
+		if ( ! function_exists( 'ymkrf_pack_sizes' ) ) $keep[] = '_ymkrf_work';
 		$only = array();
 		foreach ( $keep as $k ) {
 			if ( isset( $out[ $k ] ) ) $only[ $k ] = $out[ $k ];
@@ -869,7 +880,15 @@ function ymkrf_product_fields_for( $cat = '' ) {
 		if ( isset( $only['_ymkrf_catch'] ) ) {
 			$only['_ymkrf_catch'][0] = 'まとまり（見出し）';
 			$only['_ymkrf_catch'][2] = '例：床リフォーム';
-			$only['_ymkrf_catch'][3] = 'ページの見出しになります。同じ言葉の商品が1つのまとまりに入ります（クロスリフォーム／床リフォーム／部屋リフォーム／窓リフォーム／断熱リフォーム）';
+			$only['_ymkrf_catch'][3] = 'ページの見出しになります。同じ言葉の商品が1つのまとまりに入ります（壁リフォーム／床リフォーム／部屋リフォーム／窓リフォーム／断熱リフォーム）';
+			/* クロス・床は「壁・床・天井」の3つからえらぶ形に（2026/12/22 ユーザー「クロス・床の商品を、大きく３つのカテゴリに分けて一覧で。壁・床・天井 登録の際いずれか選択して登録」）。
+			   えらんだ言葉が、そのままページの見出しになります。並びは 壁 → 床 → 天井（ymkrf_interior_groups()） */
+			if ( $cat === 'interior' && function_exists( 'ymkrf_interior_groups' ) ) {
+				$only['_ymkrf_catch'][0] = '種類（壁・床・天井）';
+				$only['_ymkrf_catch'][1] = 'select';
+				$only['_ymkrf_catch'][3] = 'えらんだ種類ごとに、ページの見出し（' . implode( '／', ymkrf_interior_groups() ) . '）に分かれて並びます';
+				$only['_ymkrf_catch'][4] = array_merge( array( '' ), ymkrf_interior_groups() );
+			}
 		}
 		if ( isset( $only['_ymkrf_work'] ) ) {
 			$only['_ymkrf_work'][0] = '価格（材料費・工事費込み）';
@@ -1373,7 +1392,7 @@ add_action( 'add_meta_boxes', function () {
 
 		/* 内装・改装では、Before/After だけを出します
 		   （2026/09/17 ユーザー指示。標準仕様や扉カラーなどは使いません） */
-		if ( in_array( $cat_now, ymkrf_pack_cats(), true ) && ! in_array( $key, array( '_ymkrf_ba', '_ymkrf_speclist' ), true ) ) continue;
+		if ( in_array( $cat_now, ymkrf_pack_cats(), true ) && ! in_array( $key, array( '_ymkrf_speclist' ), true ) ) continue;   /* Before/After の枠はやめて、写真はアイキャッチ1枚に（2026/12/22 ユーザー「イメージ写真ですが、アイキャッチに１枚だけ置く形にします。Before＆Afterは削除して」）。入っていた値は消していません */
 
 		/* IH・コンロは、いまのところ「商品データ（基本）」だけです
 		   （2026/09/22 ユーザー指示「これらの商品は、とりあえず基本情報だけでよいわ」）。

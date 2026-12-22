@@ -2524,6 +2524,25 @@ add_action( 'pre_get_posts', function ( $q ) {
 	if ( count( $mq ) > 1 ) $q->set( 'meta_query', $mq );
 } );
 
+/* サイトのお客様の声の一覧は、案件番号の新しい順にします（施工事例と同じ決まり）
+   （2026/12/21 ユーザー「お客様にも直近順と分かるように」→ 一覧に「直近のお客様の声はこちら」を入れるため、
+     登録日の順から案件番号の順に変えました）
+   ・案件番号のはじめの4けた＝西暦の下2けた＋月（例 2612-0057 ＝ 2026年12月）。大きい順＝新しい順
+   ・正しい形（4けた-4けた・月が01〜12）でないもの、番号がないものは、いちばんうしろ
+   ・同じ並びの中は、登録日の新しい順
+   ※ダッシュボードの一覧の並び（上の posts_clauses）は変えていません */
+add_filter( 'posts_clauses', function ( $c, $q ) {
+	if ( is_admin() || ! $q->is_main_query() ) return $c;
+	if ( ! $q->is_post_type_archive( 'ymkrf_voice' ) ) return $c;
+	global $wpdb;
+	if ( strpos( $c['join'], 'yvcase' ) === false ) {
+		$c['join'] .= " LEFT JOIN {$wpdb->postmeta} AS yvcase ON ( yvcase.post_id = {$wpdb->posts}.ID AND yvcase.meta_key = '_ymkrf_case_no' ) ";
+	}
+	$ok = "( COALESCE( yvcase.meta_value, '' ) REGEXP '^[0-9]{2}(0[1-9]|1[0-2])-[0-9]{4}([^0-9-]|$)' )";
+	$c['orderby'] = "{$ok} DESC, LEFT( COALESCE( yvcase.meta_value, '' ), 9 ) DESC, {$wpdb->posts}.post_date DESC";
+	return $c;
+}, 30, 2 );
+
 /* 知らない市町のURLは、見つかりませんでした（404）にします */
 add_action( 'template_redirect', function () {
 	if ( ! is_post_type_archive( 'ymkrf_voice' ) ) return;
