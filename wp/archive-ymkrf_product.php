@@ -41,10 +41,9 @@ $cards = array(
 	   （2026/09/17 ユーザー指示。いただいたチラシの内容）
 	   商品が0件でも「準備中」に落とさず、そのまま一覧に出します。 */
 	/* 内装・改装のページ（/products/renovation/）につなぎます（2026/11/05 ユーザー「もうこのページで詳細見せて」。前はクロス・床につながっていた） */
-	'renovation' => array( 'ttl' => '内装・改装',           'photo' => '',
-	                       'desc' => '床の張り替え・和室から洋室へ。6帖・8帖のパック料金でご案内します。',
-	                       'always' => true, 'link' => 'パック料金を見る', 'min' => 158000,
-	                       'fuki' => '材料費も<br>工事費も' ),
+	/* 2026/12/22 床は「壁・床・天井」に分けたので、説明から床を外し、価格は内装・改装の商品から自動で出します */
+	/* 2026/12/22 内装・改装は「お部屋リフォーム（interior）」にまとめたので、カードは出しません（下の自動のカードに入ります） */
+	/* （内装・改装のカードは外しました） */
 );
 
 /* それぞれの分類に商品が何件あるか、いちばん安いセット価格はいくらか */
@@ -101,10 +100,11 @@ foreach ( $cards as $slug => $c ) {
    ・写真：換気扇・レンジフードは、キッチンのレンジフードの写真。ほかは、その分類の新しい商品写真
    ・出さない分類：外壁・屋根（専門サイト）、クロス・床（「内装・改装」にまとめている）、水まわり4点セット（上の大きなカード）
    ------------------------------------------------------------ */
-$auto_skip  = array( 'outer-wall', 'interior', 'pack4' );
+$auto_skip  = array( 'outer-wall', 'pack4' );   /* 2026/12/22 壁・床・天井（interior）もカードを出すように（内装・改装と分けたため） */
 $auto_desc  = array(
 	'ventilation' => 'キッチンのレンジフードから、浴室・脱衣所の暖房機まで。取り外し・処分・取り付けまで込みです。',
 	'cooktop'     => 'IHクッキングヒーター・ガスコンロの入れ替えを、工事費込みの価格で。',
+	'interior'    => '壁紙（クロス）・床・天井の張り替えを、材料費・工事費込みのパック料金で。',
 );
 $auto_cards = array();
 $all_terms  = get_terms( array( 'taxonomy' => 'ymkrf_product_cat', 'hide_empty' => true ) );
@@ -139,6 +139,9 @@ if ( $auto_cards ) {
 	foreach ( $ready as $i => $c ) { if ( $c['slug'] === 'window' ) { $at = $i; break; } }
 	array_splice( $ready, $at, 0, $auto_cards );
 }
+
+/* リフォームメニューの見た目（トップページの home.css から、メニューの分だけ menu.css に分けました。2026/12/22） */
+wp_enqueue_style( 'ymkrf-menu', get_stylesheet_directory_uri() . '/assets/css/menu.css', array( 'ymkrf-common' ), defined( 'YMKRF_VER' ) ? YMKRF_VER : null );
 
 get_header();
 ?>
@@ -265,6 +268,9 @@ get_header();
 
   </div>
 </section>
+
+<!-- =========== リフォームメニュー（トップページと同じ。2026/12/22 ユーザー「商品・価格ぺージのところに、リフォームメニューがありません」） =========== -->
+<?php get_template_part( 'ymkrf-part-menu', null, array( 'soft' => false ) ); ?>
 
 <!-- =========== 最後のご案内 =========== -->
 <section class="l-section l-section--soft">

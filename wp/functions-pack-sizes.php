@@ -449,3 +449,67 @@ add_action( 'admin_init', function () {
 	if ( get_post_type( 20149 ) === 'ymkrf_product' ) update_post_meta( 20149, '_ymkrf_photo_posx', 'right' );
 	update_option( 'ymkrf_photo_posx_v1', current_time( 'mysql' ), false );
 }, 37 );
+
+/* ============================================================
+   5. 「お部屋リフォーム」にまとめる（2026/12/22）
+      ユーザー「interior のページを、壁・床・天井リフォームではなく、お部屋リフォームでまとめては？」
+             「トップのリフォームメニューまとめず、リンク先を同じにするだけにして。ただし、内装・改装のリンク先はお部屋リフレッシュのところまでもってきて」
+             「登録ページは同じで」
+      ・ホームページでだけ、分類 interior の名前を「お部屋リフォーム」にします（ダッシュボードの名前は「壁・床・天井リフォーム」のまま）
+      ・内装・改装のページ（/products/renovation/）はなくして、/products/interior/#room-refresh へ（301）
+      ・内装・改装へのリンク（ymkrf_cat_url・ymkrf_menu_cat_link）も、そこへ
+   ============================================================ */
+function ymkrf_room_refresh_url() {
+	$t = get_term_by( 'slug', 'interior', 'ymkrf_product_cat' );
+	$u = ( $t && ! is_wp_error( $t ) ) ? get_term_link( $t ) : '';
+	if ( ! $u || is_wp_error( $u ) ) $u = home_url( '/products/interior/' );
+	return $u . '#room-refresh';
+}
+
+add_filter( 'get_ymkrf_product_cat', function ( $term ) {
+	if ( is_admin() || ! is_object( $term ) || $term->slug !== 'interior' ) return $term;
+	$term->name = 'お部屋リフォーム';
+	return $term;
+} );
+
+add_action( 'template_redirect', function () {
+	if ( ! is_tax( 'ymkrf_product_cat', 'renovation' ) ) return;
+	wp_safe_redirect( ymkrf_room_refresh_url(), 301 );
+	exit;
+} );
+
+/* ============================================================
+   6. ダッシュボードも1つに（2026/12/22 ユーザー「ダッシュボードの登録も同ページにしてほしい」
+      「ymkrf-product-cats のページは場所を変えたくない。壁・床・天井・お部屋リフレッシュ にして、2つつなげて位置は変えずに」）
+      ・内装・改装の商品を、壁・床・天井（interior）に移して、種類を「お部屋まとめてリフレッシュ」に（1回だけ）
+      ・分類 interior のダッシュボードでの名前を「壁・床・天井・お部屋リフレッシュ」に（ホームページでは「お部屋リフォーム」）
+      ・空になった「内装・改装」は消さずに、ダッシュボードの一覧・えらぶ画面から隠します（前のURLの案内に使うため）
+   ============================================================ */
+add_action( 'admin_init', function () {
+	if ( get_option( 'ymkrf_room_merge_v1' ) || ! current_user_can( 'manage_options' ) ) return;
+	$to = get_term_by( 'slug', 'interior', 'ymkrf_product_cat' );
+	$fr = get_term_by( 'slug', 'renovation', 'ymkrf_product_cat' );
+	$log = array();
+	if ( $to && $fr && ! is_wp_error( $to ) && ! is_wp_error( $fr ) ) {
+		$ids = get_posts( array(
+			'post_type' => 'ymkrf_product', 'post_status' => 'any', 'numberposts' => -1, 'fields' => 'ids',
+			'tax_query' => array( array( 'taxonomy' => 'ymkrf_product_cat', 'field' => 'term_id', 'terms' => (int) $fr->term_id ) ),
+		) );
+		foreach ( $ids as $id ) {
+			wp_set_object_terms( $id, array( (int) $to->term_id ), 'ymkrf_product_cat', false );
+			update_post_meta( $id, '_ymkrf_catch', 'お部屋まとめてリフレッシュ' );
+			$log[] = $id;
+		}
+		wp_update_term( $to->term_id, 'ymkrf_product_cat', array( 'name' => '壁・床・天井・お部屋リフレッシュ' ) );
+	}
+	update_option( 'ymkrf_room_merge_v1', array( 'at' => current_time( 'mysql' ), 'moved' => $log ), false );
+}, 38 );
+
+/* ダッシュボードでは、空の「内装・改装」を出しません（カテゴリからえらぶ・新規追加・絞り込みなど） */
+add_filter( 'get_terms', function ( $terms, $taxonomies, $args ) {
+	if ( ! is_admin() || ! in_array( 'ymkrf_product_cat', (array) $taxonomies, true ) || ! is_array( $terms ) ) return $terms;
+	foreach ( $terms as $k => $t ) {
+		if ( is_object( $t ) && isset( $t->slug ) && $t->slug === 'renovation' && ! (int) $t->count ) unset( $terms[ $k ] );
+	}
+	return array_values( $terms );
+}, 10, 3 );

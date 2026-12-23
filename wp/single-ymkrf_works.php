@@ -109,10 +109,21 @@ if ( function_exists( 'ymkrf_crumb_ld' ) ) {
 <section class="l-section">
   <div class="l-wrap l-wrap--narrow">
 
-    <?php /* Before / After。両方の写真があるときは、左右に動かして見くらべられます */ ?>
-    <?php $cmp = ymkrf_works_compare( $id, true ); ?>
-    <?php if ( $cmp ) : ?>
-      <div class="p-work__hero"><?php echo $cmp; ?></div>
+    <?php /* Before / After。両方あるときは、切らずに2枚ならべます（押すと大きく開きます）。
+             片方だけのときは1枚で出します。
+             （2026/12/23 スライダーだと商品がかくれるため、2枚ならべる形に） */ ?>
+    <?php /* 登録画面の「BeforeとAfterの見せかた」：横にならべる（ふつう）／縦にならべる／スライダー */ ?>
+    <?php $wbav = (string) get_post_meta( $id, '_ymkrf_ba_view', true );
+          $pair = ( function_exists( 'ymkrf_works_pair' ) && $wbav !== 'slider' )
+                  ? ymkrf_works_pair( $id, $wbav === 'stack' ) : ''; ?>
+    <?php if ( $pair ) : ?>
+      <?php echo $pair; ?>
+      <p class="p-work__thumbnote p-workpair__note">写真をおすと、大きく見られます。</p>
+    <?php else : ?>
+      <?php $cmp = ymkrf_works_compare( $id, true ); ?>
+      <?php if ( $cmp ) : ?>
+        <div class="p-work__hero"><?php echo $cmp; ?></div>
+      <?php endif; ?>
     <?php endif; ?>
 
     <?php /* そのほかの写真。小さく並べて、押すと大きく開きます */ ?>

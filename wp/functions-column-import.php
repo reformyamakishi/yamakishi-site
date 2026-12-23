@@ -264,6 +264,10 @@ function ymkrf_cimp_one( $r ) {
 		$post['ID'] = (int) $exist[0];
 		$id = wp_update_post( $post, true );
 	} else {
+		/* 旧ブログの番号を、入れると同時に付けます。
+		   公開になった瞬間にURLの番号が決まるので、あとから付けると
+		   /blog/entry/番号 ではなく /column/番号 になってしまうためです（2026/12/23） */
+		$post['meta_input'] = array( YMKRF_CIMP_KEY => $oid );
 		$id = wp_insert_post( $post, true );
 	}
 	if ( is_wp_error( $id ) ) return array( false, $title . ' … 保存できませんでした' );
@@ -276,6 +280,26 @@ function ymkrf_cimp_one( $r ) {
 	$html  = ymkrf_cimp_clean_html( isset( $r['html'] ) ? $r['html'] : '' );
 	$html  = ymkrf_cimp_move_images( $html, $id, $n_img );
 	$html  = ymkrf_cimp_fix_links( $html );
+
+	/* 古い「LINEで相談」などのボタン画像を外します（ほかの記事と同じ。元の本文は残します）（2026/12/23） */
+	if ( ! $exist && function_exists( 'ymkrf_cimp_cta_strip' ) ) {
+		$cn = 0;
+		$stripped = ymkrf_cimp_cta_strip( $html, $cn );
+		if ( $cn > 0 ) { update_post_meta( $id, YMKRF_CTA_BK, $html ); $html = $stripped; }
+	}
+
+	/* 書いた人：同じ名前の旧ブログ記事にスタッフがひもづいていれば、同じ人にします（2026/12/23） */
+	if ( ! $exist && ! empty( $r['by'] ) && ! (int) get_post_meta( $id, '_ymkrf_staff', true ) ) {
+		$same = get_posts( array(
+			'post_type' => 'ymkrf_column', 'posts_per_page' => 1, 'fields' => 'ids', 'post_status' => 'any',
+			'post__not_in' => array( $id ),
+			'meta_query' => array(
+				array( 'key' => '_ymkrf_old_writer', 'value' => sanitize_text_field( $r['by'] ) ),
+				array( 'key' => '_ymkrf_staff', 'value' => 0, 'compare' => '>', 'type' => 'NUMERIC' ),
+			),
+		) );
+		if ( $same ) update_post_meta( $id, '_ymkrf_staff', (int) get_post_meta( $same[0], '_ymkrf_staff', true ) );
+	}
 
 	/* 抜粋（＝検索結果の説明文）。無ければ本文の頭から */
 	$ex = trim( (string) ( isset( $r['desc'] ) ? $r['desc'] : '' ) );

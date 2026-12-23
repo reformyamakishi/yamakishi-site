@@ -887,7 +887,10 @@ if ( ! empty( $pn['items'] ) ) :
          商品の分類は変えません（クロス・床のまま）。このページにも「床リフォーム」として並べるだけです。
          どの商品を出すかは、商品の「まとまり（見出し）」欄が「床リフォーム」かどうかで決めます。 */
       $ymkrf_pk_posts = $q->posts;
-      if ( $slug === 'renovation' ) {
+      /* 2026/12/22 やめました：内装・改装のページに床リフォームを出すのは、壁・床・天井のページと同じに見えるため
+         （ユーザー「内装改装のリンク先、まちがっていない？壁・床・天井のところになっている」「登録画面は違うと思うんだけど」）。
+         内装・改装のページは、ダッシュボードの内装・改装の商品だけを出します */
+      if ( false && $slug === 'renovation' ) {
         $ymkrf_ft = get_term_by( 'slug', 'interior', 'ymkrf_product_cat' );
         if ( $ymkrf_ft && ! is_wp_error( $ymkrf_ft ) ) {
           $ymkrf_fq = new WP_Query( array(
@@ -919,6 +922,29 @@ if ( ! empty( $pn['items'] ) ) :
         foreach ( ymkrf_interior_groups() as $gn ) { if ( isset( $ymkrf_ig[ $gn ] ) ) $ymkrf_ig2[ $gn ] = $ymkrf_ig[ $gn ]; }
         foreach ( $ymkrf_ig as $gn => $gp ) { if ( ! isset( $ymkrf_ig2[ $gn ] ) ) $ymkrf_ig2[ $gn ] = $gp; }
         $ymkrf_ig = $ymkrf_ig2;
+      }
+
+      /* 壁・床・天井のページのいちばん下に「お部屋まとめてリフレッシュ」として、内装・改装の商品（部屋リフォーム）も出します
+         （2026/12/22 ユーザー「壁・床・天井リフォームの下に、お部屋まとめてリフレッシュとして部屋リフォーム入れた方がいいよね？」「ちょっとやってみて」）。
+         中身は「内装・改装」の商品をそのまま読むので、直すのは内装・改装の登録画面だけです。最後に内装・改装のページへのボタン */
+      $ymkrf_room_grp = 'お部屋まとめてリフレッシュ';
+      $ymkrf_room_url = '';
+      if ( false && $slug === 'interior' ) {   /* 2026/12/22 内装・改装の商品は、壁・床・天井（interior）の「お部屋まとめてリフレッシュ」に移したので、べつに読まなくてよくなりました */
+        $ymkrf_rt = get_term_by( 'slug', 'renovation', 'ymkrf_product_cat' );
+        if ( $ymkrf_rt && ! is_wp_error( $ymkrf_rt ) ) {
+          $ymkrf_rq = new WP_Query( array(
+            'post_type'      => 'ymkrf_product',
+            'posts_per_page' => -1,
+            'no_found_rows'  => true,
+            'tax_query'      => array( array( 'taxonomy' => 'ymkrf_product_cat', 'field' => 'term_id', 'terms' => $ymkrf_rt->term_id ) ),
+            'ymkrf_sort'     => 'price',
+          ) );
+          if ( $ymkrf_rq->posts ) {
+            $ymkrf_ig[ $ymkrf_room_grp ] = $ymkrf_rq->posts;
+            $ymkrf_room_url = get_term_link( $ymkrf_rt );
+            if ( is_wp_error( $ymkrf_room_url ) ) $ymkrf_room_url = '';
+          }
+        }
       }
 
       /* 6帖と8帖は、同じ工事で値段がちがうだけなので、1枚のカードにまとめます
@@ -954,8 +980,11 @@ if ( ! empty( $pn['items'] ) ) :
           $ymkrf_sets[ $k ][] = $ip;
         }
       ?>
-        <div class="p-pack">
+        <div class="p-pack"<?php if ( $slug === 'interior' && $gname === $ymkrf_room_grp ) echo ' id="room-refresh" style="scroll-margin-top:110px"'; ?>>
           <h3 class="p-pack__ttl"><?php echo esc_html( $gname ); ?></h3>
+          <?php if ( $slug === 'interior' && $gname === $ymkrf_room_grp ) : ?>
+            <p class="p-pack__lead" style="margin:-4px 0 16px;color:#5a5048;font-size:14.5px">壁・床・天井をまとめて、お部屋まるごときれいに。まとめて頼むとお得なパックです。</p>
+          <?php endif; ?>
 
           <?php /* 横長のカード（左に写真、右に説明と値段）を1段に1枚（2026/11/05 ユーザー「種類がまだ少ないので、フロントでの見せ方を変えた方が良い」→「横長カード」） */ ?>
           <div class="p-pack__list p-pack__list--wide">
@@ -1108,6 +1137,11 @@ if ( ! empty( $pn['items'] ) ) :
               </div>
             <?php endforeach; ?>
           </div>
+          <?php if ( false && $slug === 'interior' && $gname === $ymkrf_room_grp && $ymkrf_room_url ) : /* 内装・改装のページはなくしたので、ボタンも出しません（2026/12/22） */ ?>
+            <p class="p-pack__more" style="margin:22px 0 0;text-align:center">
+              <a class="c-btn c-btn--ghost" href="<?php echo esc_url( $ymkrf_room_url ); ?>">内装・改装のパック料金を見る</a>
+            </p>
+          <?php endif; ?>
         </div>
       <?php endforeach; wp_reset_postdata(); ?>
 

@@ -71,6 +71,48 @@
 }
 .p-work__hero .p-compare{ aspect-ratio:var(--cmp-ar,1.6); }
 
+/* Before / After を2枚ならべる（施工事例のページ）
+   写真は切らずに、同じ形の枠の中に収めます。（2026/12/23） */
+.p-workpair{
+  display:grid; grid-template-columns:1fr 28px 1fr; align-items:center; gap:6px;
+}
+.p-workpair__item{ position:relative; margin:0; }
+.p-workpair__link{
+  display:block; aspect-ratio:var(--pair-ar,1.33);
+  border-radius:var(--radius-lg); overflow:hidden;
+  border:2px solid var(--border); background:#f4f1ec;
+}
+.p-workpair__item--after .p-workpair__link{ border-color:var(--brand); }
+.p-workpair__link img{ width:100%; height:100%; object-fit:contain; display:block; }
+.p-workpair__tag{
+  position:absolute; top:10px; left:10px;
+  padding:4px 12px; border-radius:999px;
+  font-size:12px; font-weight:900; letter-spacing:.06em; line-height:1.4;
+  background:rgba(0,0,0,.72); color:#fff;
+}
+.p-workpair__item--after .p-workpair__tag{ background:var(--brand); }
+.p-workpair__arrow{
+  justify-self:center; width:0; height:0;
+  border-top:12px solid transparent; border-bottom:12px solid transparent;
+  border-left:16px solid var(--brand);
+}
+.p-workpair__note{ margin-top:10px; }
+/* 縦にならべる（上がBefore・下がAfter）。写真の形のまま大きく出します */
+.p-workpair--stack{ grid-template-columns:1fr; gap:4px; }
+.p-workpair--stack .p-workpair__link{ aspect-ratio:auto; }
+.p-workpair--stack .p-workpair__link img{ height:auto; }
+.p-workpair--stack .p-workpair__arrow{
+  border-left:14px solid transparent; border-right:14px solid transparent;
+  border-top:16px solid var(--brand); border-bottom:0;
+}
+@media (max-width:600px){
+  .p-workpair{ grid-template-columns:1fr; gap:4px; }
+  .p-workpair__arrow{
+    border-left:14px solid transparent; border-right:14px solid transparent;
+    border-top:16px solid var(--brand); border-bottom:0;
+  }
+}
+
 .p-work__h2{
   margin:34px 0 14px; font-size:19px; font-weight:900;
   padding-left:12px; border-left:5px solid var(--brand);

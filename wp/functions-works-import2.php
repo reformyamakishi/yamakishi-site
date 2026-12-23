@@ -52,6 +52,92 @@ function ymkrf_bulk_have( $url ) {
 }
 
 
+/**
+ * 同じ案件番号の施工事例が、もう入っている？
+ *
+ * 新しいサイトで直接登録したもの（いまのサイトのURLを持たないもの）と
+ * 二重にならないように、案件番号でも見ます。（2026/12/23 追加）
+ */
+function ymkrf_bulk_have_case( $no ) {
+	global $wpdb;
+	$no = trim( (string) $no );
+	if ( $no === '' ) return false;
+	return (bool) $wpdb->get_var( $wpdb->prepare(
+		"SELECT m.post_id FROM {$wpdb->postmeta} m
+		   JOIN {$wpdb->posts} p ON p.ID = m.post_id AND p.post_type = 'ymkrf_works'
+		  WHERE m.meta_key = '_ymkrf_case_no' AND m.meta_value = %s LIMIT 1", $no ) );
+}
+
+/** 読み取ったデータのうち、まだ入っていないものの数
+    （1件ずつ調べると重いので、入っているURLと案件番号をまとめて読んで比べます） */
+function ymkrf_bulk_new_count() {
+	global $wpdb;
+	$urls = array_flip( array_filter( (array) $wpdb->get_col(
+		"SELECT meta_value FROM {$wpdb->postmeta} WHERE meta_key = '_ymkrf_src_url'" ), 'is_string' ) );
+	$nos  = array_flip( array_filter( (array) $wpdb->get_col(
+		"SELECT m.meta_value FROM {$wpdb->postmeta} m
+		   JOIN {$wpdb->posts} p ON p.ID = m.post_id AND p.post_type = 'ymkrf_works'
+		  WHERE m.meta_key = '_ymkrf_case_no'" ), 'is_string' ) );
+	$n = 0;
+	foreach ( ymkrf_bulk_rows() as $r ) {
+		$no = isset( $r['process_num'] ) ? trim( $r['process_num'] ) : '';
+		if ( isset( $urls[ ymkrf_bulk_url( $r ) ] ) ) continue;
+		if ( $no !== '' && isset( $nos[ $no ] ) ) continue;
+		$n++;
+	}
+	return $n;
+}
+
+/**
+ * 読み取ったデータを、管理画面から受け取って置きなおす口。（2026/12/23 追加）
+ *
+ * いまのサイトの管理画面のタブで読み取ったものを、このサイトの管理画面の
+ * タブへ渡して保存します。前のファイルは日付つきの名前で残します。
+ * 管理者がログインしているときだけ使えます。
+ */
+add_action( 'wp_ajax_ymkrf_scan_save', function () {
+	if ( ! current_user_can( 'manage_options' ) ) wp_send_json_error( 'no' );
+	check_ajax_referer( 'ymkrf_scan_save' );
+
+	$kind = isset( $_POST['kind'] ) ? sanitize_key( $_POST['kind'] ) : '';
+	$map  = array( 'works' => YMKRF_BULK_FILE, 'voices' => WP_CONTENT_DIR . '/ymkrf-voices.json',
+	               'columns' => WP_CONTENT_DIR . '/ymkrf-columns.json' );
+	if ( ! isset( $map[ $kind ] ) ) wp_send_json_error( 'kind' );
+
+	$rows = json_decode( wp_unslash( isset( $_POST['json'] ) ? $_POST['json'] : '' ), true );
+	if ( ! is_array( $rows ) || ! $rows ) wp_send_json_error( 'json' );
+	foreach ( $rows as $r ) {
+		$rid = is_array( $r ) ? ( isset( $r['i'] ) ? $r['i'] : ( isset( $r['id'] ) ? $r['id'] : '' ) ) : '';
+		if ( $rid === '' || ! ctype_digit( (string) $rid ) ) wp_send_json_error( 'row' );
+	}
+
+	$file = $map[ $kind ];
+	if ( file_exists( $file ) ) {
+		copy( $file, preg_replace( '/\.json$/', '-' . wp_date( 'Ymd-His' ) . '.json', $file ) );
+	}
+	$ok = file_put_contents( $file, wp_json_encode( array_values( $rows ),
+		JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ) );
+	if ( ! $ok ) wp_send_json_error( 'write' );
+
+	/* ファイルが変わったので、はじめから数えなおし、入っているものは飛ばす設定にします */
+	if ( $kind === 'works' ) {
+		update_option( YMKRF_BULK_POS, 0, false );
+		update_option( YMKRF_BULK_LOG, array(), false );
+		update_option( YMKRF_BULK_SKIP, '1', false );
+		update_option( YMKRF_CMT_POS, 0, false );   /* 担当者コメントも新しいぶんに入れなおせるように */
+	} elseif ( $kind === 'columns' ) {
+		if ( defined( 'YMKRF_CIMP_POS' ) ) {
+			update_option( YMKRF_CIMP_POS, 0, false );
+			update_option( YMKRF_CIMP_LOG, array(), false );
+		}
+	} elseif ( defined( 'YMKRF_VIMP_POS' ) ) {
+		update_option( YMKRF_VIMP_POS, 0, false );
+		update_option( YMKRF_VIMP_LOG, array(), false );
+		update_option( YMKRF_VIMP_SKIP, '1', false );
+	}
+	wp_send_json_success( array( 'n' => count( $rows ) ) );
+} );
+
 /** 読み取ったデータを配列で返します */
 function ymkrf_bulk_rows() {
 	static $rows = null;
@@ -91,6 +177,10 @@ function ymkrf_bulk_tick() {
 
 	if ( get_option( YMKRF_BULK_AUTO ) !== '1' ) return;
 
+	/* 2つ同時に動くと、同じものが2件入ってしまうので、1つずつにします（2026/12/23） */
+	if ( get_transient( 'ymkrf_bulk_lock' ) ) return;
+	set_transient( 'ymkrf_bulk_lock', 1, 150 );
+
 	$rows = ymkrf_bulk_rows();
 	$pos  = (int) get_option( YMKRF_BULK_POS, 0 );
 	if ( ! $rows || $pos >= count( $rows ) ) {
@@ -108,7 +198,7 @@ function ymkrf_bulk_tick() {
 		$no  = isset( $r['process_num'] ) ? trim( $r['process_num'] ) : '';
 		if ( $url === '' ) {
 			array_unshift( $log, 'NG : URLが作れませんでした（' . $no . '）' );
-		} elseif ( $skip && ymkrf_bulk_have( $url ) ) {
+		} elseif ( $skip && ( ymkrf_bulk_have( $url ) || ymkrf_bulk_have_case( $no ) ) ) {
 			/* もう入っているので、読みにいきません。件数にも数えません */
 			$pos++;
 			continue;
@@ -121,6 +211,8 @@ function ymkrf_bulk_tick() {
 
 	update_option( YMKRF_BULK_POS, $pos, false );
 	update_option( YMKRF_BULK_LOG, array_slice( $log, 0, 80 ), false );
+
+	delete_transient( 'ymkrf_bulk_lock' );
 
 	/* つぎの回を予約します */
 	if ( $pos < count( $rows ) ) {
@@ -355,7 +447,7 @@ function ymkrf_bulk_page() {
 
 			if ( $url === '' ) {
 				array_unshift( $log, 'NG : URLが作れませんでした（' . $no . '）' );
-			} elseif ( $skip && ymkrf_bulk_have( $url ) ) {
+			} elseif ( $skip && ( ymkrf_bulk_have( $url ) || ymkrf_bulk_have_case( $no ) ) ) {
 				$pos++;
 				continue;
 			} else {
@@ -454,6 +546,7 @@ function ymkrf_bulk_page() {
 	?>
 	<div class="wrap">
 	  <h1>施工事例を まとめて取り込む</h1>
+	  <div id="ymkrf-scan-save" hidden data-n="<?php echo esc_attr( wp_create_nonce( 'ymkrf_scan_save' ) ); ?>"></div>
 
 	  <?php $cpos = (int) get_option( YMKRF_CMT_POS, 0 ); ?>
 	  <?php if ( isset( $cmt_n ) ) : ?>
@@ -542,6 +635,9 @@ function ymkrf_bulk_page() {
 	      <tr><th>のこり</th>
 	          <td><?php echo max( 0, count( $rows ) - $pos ); ?> 件</td></tr>
 	      <tr><th>いまの施工事例の数</th><td><?php echo $have; ?> 件</td></tr>
+	      <tr><th>このうち まだ入っていないもの</th>
+	          <td><b><?php echo (int) ymkrf_bulk_new_count(); ?> 件</b>
+	          <span class="description">（いまのサイトのURL・案件番号の両方で確かめた数）</span></td></tr>
 	    </table>
 
 	    <?php if ( $pos < count( $rows ) ) :
@@ -668,3 +764,33 @@ function ymkrf_bulk_page() {
 	</div>
 	<?php
 }
+
+
+/**
+ * 2026/12/23 の取り込みで、同時に2つ動いて二重に入った施工事例をゴミ箱へ。
+ * 同じ「いまのサイトのURL」を持つものが2件以上あれば、いちばん古い（IDの小さい）
+ * ものを残します。1回だけ動きます。
+ */
+add_action( 'admin_init', function () {
+	if ( get_option( 'ymkrf_works_dup_fix_v1' ) ) return;
+	if ( ! current_user_can( 'manage_options' ) ) return;
+	if ( get_option( YMKRF_BULK_AUTO ) === '1' ) return;   /* 取り込み中は待ちます */
+	update_option( 'ymkrf_works_dup_fix_v1', 1, false );
+	global $wpdb;
+	$rows = $wpdb->get_results(
+		"SELECT m.meta_value AS u, GROUP_CONCAT( p.ID ORDER BY p.ID ) AS ids
+		   FROM {$wpdb->postmeta} m
+		   JOIN {$wpdb->posts} p ON p.ID = m.post_id AND p.post_type = 'ymkrf_works'
+		        AND p.post_status <> 'trash'
+		  WHERE m.meta_key = '_ymkrf_src_url' AND m.meta_value <> ''
+		  GROUP BY m.meta_value HAVING COUNT(*) > 1" );
+	$log = array();
+	foreach ( (array) $rows as $r ) {
+		$ids  = array_map( 'intval', explode( ',', $r->ids ) );
+		$keep = array_shift( $ids );
+		foreach ( $ids as $id ) {
+			if ( wp_trash_post( $id ) ) $log[] = $id . '>' . $keep;
+		}
+	}
+	update_option( 'ymkrf_works_dup_fix_log', $log, false );
+} );

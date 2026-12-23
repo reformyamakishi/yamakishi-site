@@ -151,7 +151,7 @@ add_filter( 'the_posts', function ( $posts, $q ) {
 	if ( ! empty( $_GET['orderby'] ) ) return $posts;   /* phpcs:ignore 見出しを押して並べかえたときは、そのまま */
 	if ( count( $posts ) < 2 ) return $posts;
 
-	$gorder = array( '壁リフォーム', 'お部屋の壁リフォーム', '床リフォーム', '天井リフォーム', '部屋リフォーム', 'クロスリフォーム', '窓リフォーム', '断熱リフォーム' );
+	$gorder = array( '壁リフォーム', 'お部屋の壁リフォーム', '床リフォーム', '天井リフォーム', 'お部屋まとめてリフレッシュ', '部屋リフォーム', 'クロスリフォーム', '窓リフォーム', '断熱リフォーム' );
 
 	/* 同じまとまりの中の工事の順番は、ホームページ（フロント）と同じにします
 	   （2026/11/05 ユーザー「編集ページもフロントと同じ並びにして」）。
@@ -196,6 +196,7 @@ add_filter( 'the_posts', function ( $posts, $q ) {
    3. 内装・改装の一覧の上の案内（床リフォームはクロス・床に入っています）
    ============================================================ */
 add_action( 'admin_notices', function () {
+	return;   /* 2026/12/22 内装・改装のページに床リフォームを出すのをやめたので、この案内も出しません */
 	if ( ymkrf_pk_list_cat() !== 'renovation' ) return;
 	$t = get_term_by( 'slug', 'interior', 'ymkrf_product_cat' );
 	if ( ! $t || is_wp_error( $t ) ) return;

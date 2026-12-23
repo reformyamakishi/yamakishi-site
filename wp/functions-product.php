@@ -820,7 +820,7 @@ add_action( 'admin_init', function () {
 /** クロス・床の3つの種類（えらぶ欄の中身・ページの見出し・並び順）。2026/12/22 ユーザー「壁・床・天井」 */
 if ( ! function_exists( 'ymkrf_interior_groups' ) ) :
 function ymkrf_interior_groups() {
-	return array( '壁リフォーム', '床リフォーム', '天井リフォーム' );   /* 2026/12/22「お部屋の壁リフォーム→壁リフォーム」 */
+	return array( '壁リフォーム', '床リフォーム', '天井リフォーム', 'お部屋まとめてリフレッシュ' );   /* 2026/12/22 内装・改装をここにまとめた（4つめ） */   /* 2026/12/22「お部屋の壁リフォーム→壁リフォーム」 */
 }
 endif;
 
@@ -884,7 +884,7 @@ function ymkrf_product_fields_for( $cat = '' ) {
 			/* クロス・床は「壁・床・天井」の3つからえらぶ形に（2026/12/22 ユーザー「クロス・床の商品を、大きく３つのカテゴリに分けて一覧で。壁・床・天井 登録の際いずれか選択して登録」）。
 			   えらんだ言葉が、そのままページの見出しになります。並びは 壁 → 床 → 天井（ymkrf_interior_groups()） */
 			if ( $cat === 'interior' && function_exists( 'ymkrf_interior_groups' ) ) {
-				$only['_ymkrf_catch'][0] = '種類（壁・床・天井）';
+				$only['_ymkrf_catch'][0] = '種類（壁・床・天井・お部屋まとめて）';
 				$only['_ymkrf_catch'][1] = 'select';
 				$only['_ymkrf_catch'][3] = 'えらんだ種類ごとに、ページの見出し（' . implode( '／', ymkrf_interior_groups() ) . '）に分かれて並びます';
 				$only['_ymkrf_catch'][4] = array_merge( array( '' ), ymkrf_interior_groups() );
@@ -5077,6 +5077,9 @@ function ymkrf_cat_url( $slug ) {
 
 	/* 水まわり4点パックだけは、分類ではなく専用ページです */
 	if ( $slug === 'pack4' ) return home_url( '/products/pack4/' );
+
+	/* 内装・改装のページはなくして、お部屋リフォーム（/products/interior/）の「お部屋まとめてリフレッシュ」へ（2026/12/22） */
+	if ( $slug === 'renovation' && function_exists( 'ymkrf_room_refresh_url' ) ) return ymkrf_room_refresh_url();
 
 	$term = get_term_by( 'slug', $slug, 'ymkrf_product_cat' );
 

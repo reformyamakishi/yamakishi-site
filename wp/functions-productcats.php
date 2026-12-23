@@ -118,6 +118,8 @@ add_action( 'admin_init', function () {
  */
 function ymkrf_menu_cat_link( $slug ) {
 	if ( $slug === 'pack4' && function_exists( 'ymkrf_cat_url' ) ) return ymkrf_cat_url( 'pack4' );
+	/* 内装・改装は、お部屋リフォームの「お部屋まとめてリフレッシュ」へ（2026/12/22 ユーザー「内装・改装のリンク先はお部屋リフレッシュのところまでもってきて」） */
+	if ( $slug === 'renovation' && function_exists( 'ymkrf_room_refresh_url' ) ) return ymkrf_room_refresh_url();
 	$t = get_term_by( 'slug', $slug, 'ymkrf_product_cat' );
 	if ( $t && ! is_wp_error( $t ) ) {
 		$u = get_term_link( $t );

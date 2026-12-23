@@ -2469,11 +2469,28 @@ function ymkrf_works_metabox( $post ) {
 	        </div>
 	        <p class="description">
 	          それぞれ<b>5枚まで</b>登録できます。まとめて登録できます。<br>
-	          <b>1枚目がいちばん大事な写真</b>です。BeforeとAfterの1枚目で
-	          「左右に動かして見くらべる」表示を作り、<b>Afterの1枚目が一覧に出ます</b>。<br>
-	          写真の上の <b>◀ ▶</b> で順番を入れかえ、<b>×</b> ではずせます。<br>
-	          BeforeとAfterは、同じ場所・同じ向きで撮ると、きれいに見くらべられます。
+	          <b>1枚目がいちばん大事な写真</b>です。BeforeとAfterの1枚目を
+	          ページのいちばん上に出し、<b>Afterの1枚目が一覧に出ます</b>。<br>
+	          写真の上の <b>◀ ▶</b> で順番を入れかえ、<b>×</b> ではずせます。
 	        </p>
+	        <?php $ymkrf_bav = (string) get_post_meta( $post->ID, '_ymkrf_ba_view', true );
+	              if ( ! in_array( $ymkrf_bav, array( 'stack', 'slider' ), true ) ) $ymkrf_bav = 'pair'; ?>
+	        <fieldset style="margin-top:10px;padding:10px 12px;border:1px solid #dcdcde;border-radius:6px;background:#fff">
+	          <b>BeforeとAfterの見せかた</b>
+	          <span style="color:#646970">（ならべるときは、写真を切らずに全体を出します）</span><br>
+	          <label style="display:inline-block;margin:6px 18px 0 0">
+	            <input type="radio" name="_ymkrf_ba_view" value="pair" <?php checked( $ymkrf_bav, 'pair' ); ?>>
+	            横にならべる（Before → After）</label>
+	          <label style="display:inline-block;margin:6px 18px 0 0">
+	            <input type="radio" name="_ymkrf_ba_view" value="stack" <?php checked( $ymkrf_bav, 'stack' ); ?>>
+	            縦にならべる（上がBefore・下がAfter。写真が大きく出ます）</label>
+	          <label style="display:inline-block;margin:6px 0 0">
+	            <input type="radio" name="_ymkrf_ba_view" value="slider" <?php checked( $ymkrf_bav, 'slider' ); ?>>
+	            スライダー（左右に動かして見くらべる）</label>
+	          <p class="description" style="margin:6px 0 0">
+	            スライダーは、左半分がBefore・右半分がAfterです。<b>同じ場所・同じ向きで撮った写真</b>のときに向いています。
+	            新しい商品が写真の左のほうにあると、かくれてしまいます。</p>
+	        </fieldset>
 	      </td>
 	    </tr>
 
@@ -3427,6 +3444,13 @@ add_action( 'save_post_ymkrf_works', function ( $post_id ) {
 		update_post_meta( $post_id, $k, isset( $_POST[ $k ] ) ? sanitize_text_field( $_POST[ $k ] ) : '' );
 	}
 
+	/* Before／Afterの見せかた（2026/12/23）。横にならべる＝空、縦にならべる＝stack、スライダー＝slider */
+	if ( isset( $_POST['_ymkrf_ba_view'] ) ) {
+		$bav = sanitize_key( wp_unslash( $_POST['_ymkrf_ba_view'] ) );
+		if ( in_array( $bav, array( 'stack', 'slider' ), true ) ) update_post_meta( $post_id, '_ymkrf_ba_view', $bav );
+		else delete_post_meta( $post_id, '_ymkrf_ba_view' );
+	}
+
 	/* 写真（Before・施工中・After）。それぞれ5枚まで。
 	   Beforeの1枚目は _ymkrf_before_img に、Afterの1枚目はアイキャッチ画像に入ります。 */
 	foreach ( ymkrf_works_photo_keys() as $which => $conf ) {
@@ -4158,6 +4182,47 @@ function ymkrf_works_compare( $post_id, $eager = false ) {
 	$h .= '<span class="p-compare__hint">← 左右に動かして見くらべる →</span>';
 	$h .= '</div>';
 	return $h;
+}
+
+/**
+ * 施工事例のページで、Before と After を2枚ならべて出します。
+ * 写真を切らずに全体を見せるので、新しい商品がかならず写ります。
+ * 押すと大きく開きます。
+ * （2026/12/23 ユーザー「写真のいれかたがいまいち…ほぼ商品うつってない」→「2枚ならべる」）
+ * 片方しか無いときは '' を返します（そのときは ymkrf_works_compare() の1枚表示を使います）。
+ */
+function ymkrf_works_pair( $post_id, $stack = false ) {
+	$bs = ymkrf_works_photos( $post_id, 'before' );
+	$as = ymkrf_works_photos( $post_id, 'after' );
+	$before_id = $bs ? (int) $bs[0] : 0;
+	$after_id  = $as ? (int) $as[0] : (int) get_post_thumbnail_id( $post_id );
+	if ( ! $before_id || ! $after_id ) return '';
+
+	/* 2枚の枠の形は同じにします（写真の平均）。写真は切らずに枠の中に収めます */
+	$ar = ( ymkrf_works_photo_ar( $before_id ) + ymkrf_works_photo_ar( $after_id ) ) / 2;
+	$ar = max( 0.75, min( 1.8, $ar ) );
+
+	$one = function ( $id, $which, $tag ) use ( $post_id ) {
+		$url  = ymkrf_works_trim_url( $id, 'large' );
+		$full = wp_get_attachment_image_url( $id, 'full' );
+		if ( $url === '' ) return '';
+		$alt = function_exists( 'ymkrf_works_alt' ) ? ymkrf_works_alt( $post_id, $which ) : $tag;
+		return '<figure class="p-workpair__item p-workpair__item--' . $which . '">'
+		     . '<a class="p-workpair__link js-lightbox" href="' . esc_url( $full ? $full : $url ) . '"'
+		     . ' data-caption="' . esc_attr( $alt !== '' ? $alt : $tag ) . '"'
+		     . ' aria-label="' . esc_attr( $tag . 'の写真を大きく見る' ) . '">'
+		     . '<img src="' . esc_url( $url ) . '" alt="' . esc_attr( $alt ) . '" loading="eager" decoding="async">'
+		     . '</a>'
+		     . '<figcaption class="p-workpair__tag">' . esc_html( $tag ) . '</figcaption>'
+		     . '</figure>';
+	};
+
+	$b = $one( $before_id, 'before', 'BEFORE' );
+	$a = $one( $after_id, 'after', 'AFTER' );
+	if ( $b === '' || $a === '' ) return '';
+
+	return '<div class="p-workpair' . ( $stack ? ' p-workpair--stack' : '' ) . '" style="--pair-ar:' . esc_attr( round( $ar, 3 ) ) . '">'
+	     . $b . '<span class="p-workpair__arrow" aria-hidden="true"></span>' . $a . '</div>';
 }
 
 /** 部位・エリアの名前を配列で返します */

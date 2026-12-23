@@ -162,6 +162,34 @@ function ymkrf_vimp_case_nos( $s ) {
 	return $out;
 }
 
+/**
+ * いま入っているお客様の声の案件番号を、1つずつにばらして集めます。
+ * 「2606-0457,2609-0227」のように2つ入っているものも、それぞれで見ます。
+ * （2026/12/23 二重取り込みが5件出たため追加。いまは手で直しました）
+ */
+function ymkrf_vimp_case_set() {
+	static $set = null;
+	if ( $set !== null ) return $set;
+	global $wpdb;
+	$set  = array();
+	$vals = (array) $wpdb->get_col(
+		"SELECT m.meta_value FROM {$wpdb->postmeta} m
+		   JOIN {$wpdb->posts} p ON p.ID = m.post_id AND p.post_type = 'ymkrf_voice'
+		  WHERE m.meta_key IN ( '_ymkrf_case_no', '_ymkrf_case_no_more' )" );
+	foreach ( $vals as $v ) {
+		if ( ! is_string( $v ) ) continue;
+		foreach ( ymkrf_vimp_case_nos( $v ) as $n ) $set[ $n ] = true;
+	}
+	return $set;
+}
+
+/** この案件番号のどれかが、もう入っている？ */
+function ymkrf_vimp_case_have( $nos ) {
+	$set = ymkrf_vimp_case_set();
+	foreach ( (array) $nos as $n ) { if ( isset( $set[ $n ] ) ) return true; }
+	return false;
+}
+
 /** 写真をもらってきて、メディアに入れます（同じ写真は1回だけ） */
 function ymkrf_vimp_photo( $key, $post_id ) {
 
@@ -211,6 +239,22 @@ function ymkrf_vimp_have( $r ) {
 		  WHERE meta_key = '_ymkrf_old_src' AND meta_value = %s LIMIT 1", $src ) );
 }
 
+/** 読み取ったデータのうち、まだ入っていないものの数（いまのサイトのID・案件番号の両方で見ます）
+    1件ずつ調べると重いので、入っているものをまとめて読んで比べます */
+function ymkrf_vimp_new_count() {
+	global $wpdb;
+	$srcs = array_flip( array_filter( (array) $wpdb->get_col(
+		"SELECT meta_value FROM {$wpdb->postmeta} WHERE meta_key = '_ymkrf_old_src'" ), 'is_string' ) );
+	$n = 0;
+	foreach ( ymkrf_vimp_rows() as $r ) {
+		$src = isset( $r['i'] ) ? trim( (string) $r['i'] ) : '';
+		if ( $src !== '' && isset( $srcs[ $src ] ) ) continue;
+		if ( ymkrf_vimp_case_have( ymkrf_vimp_case_nos( isset( $r['process_num'] ) ? $r['process_num'] : '' ) ) ) continue;
+		$n++;
+	}
+	return $n;
+}
+
 function ymkrf_vimp_one( $r ) {
 
 	$src = isset( $r['i'] ) ? (string) $r['i'] : '';
@@ -236,17 +280,8 @@ function ymkrf_vimp_one( $r ) {
 	     新しい様式で入れていただいた14件は、お困りごと・満足度・評価まで
 	     そろっていて中身が濃いので、そちらを残します。
 	     （2026/09/08 ユーザー確認「はい」＝すでにあるものを優先） */
-	if ( ! $exist && $nos ) {
-		$same = get_posts( array(
-			'post_type' => 'ymkrf_voice', 'posts_per_page' => 1, 'fields' => 'ids',
-			'post_status' => 'any',
-			'meta_query' => array( array( 'key' => '_ymkrf_case_no', 'value' => $nos[0] ) ),
-		) );
-		if ( $same ) {
-			return array( true, '飛ばしました：案件No. ' . $nos[0]
-			              . ' は、すでに登録ずみです（#' . (int) $same[0] . ' '
-			              . get_the_title( (int) $same[0] ) . '）' );
-		}
+	if ( ! $exist && $nos && ymkrf_vimp_case_have( $nos ) ) {
+		return array( true, '飛ばしました：案件No. ' . implode( ',', $nos ) . ' は、すでに登録ずみです' );
 	}
 	list( $city, $ini ) = ymkrf_vimp_who( isset( $r['client_name'] ) ? $r['client_name'] : '' );
 	$parts = ymkrf_vimp_parts( $r );
@@ -352,6 +387,10 @@ function ymkrf_vimp_tick() {
 
 	if ( get_option( YMKRF_VIMP_AUTO ) !== '1' ) return;
 
+	/* 2つ同時に動くと、同じものが2件入ってしまうので、1つずつにします（2026/12/23） */
+	if ( get_transient( 'ymkrf_vimp_lock' ) ) return;
+	set_transient( 'ymkrf_vimp_lock', 1, 150 );
+
 	$rows = ymkrf_vimp_rows();
 	$pos  = (int) get_option( YMKRF_VIMP_POS, 0 );
 	if ( ! $rows || $pos >= count( $rows ) ) {
@@ -373,6 +412,7 @@ function ymkrf_vimp_tick() {
 
 	update_option( YMKRF_VIMP_POS, $pos, false );
 	update_option( YMKRF_VIMP_LOG, array_slice( $log, 0, 80 ), false );
+	delete_transient( 'ymkrf_vimp_lock' );
 
 	if ( $pos < count( $rows ) ) {
 		wp_schedule_single_event( time() + 30, 'ymkrf_vimp_tick' );
@@ -523,6 +563,9 @@ function ymkrf_vimp_page() {
 	      <tr><th>取り込みずみ</th><td><?php echo (int) $pos; ?> 件</td></tr>
 	      <tr><th>のこり</th><td><?php echo max( 0, count( $rows ) - $pos ); ?> 件</td></tr>
 	      <tr><th>いまのお客様の声</th><td><?php echo $have; ?> 件</td></tr>
+	      <tr><th>このうち まだ入っていないもの</th>
+	          <td><b><?php echo (int) ymkrf_vimp_new_count(); ?> 件</b>
+	          <span class="description">（いまのサイトのID・案件番号の両方で確かめた数）</span></td></tr>
 	    </table>
 
 	    <div style="margin:16px 0;padding:14px 18px;border-radius:6px;
