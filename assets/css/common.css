@@ -888,6 +888,22 @@ body.home .marker{
    枠とぴったり同じ形の写真では、この指定は効きません（＝まんなかのまま）。 */
 .p-compare__layer--before img{ object-position:left center; }
 .p-compare__layer--after  img{ object-position:right center; }
+/* 一覧のカードのスライダー：Before・Afterがそれぞれ自分の幅に収まり、
+   えらんだ位置（--fx-b / --fx-a）を見せます（2026/12/24） */
+.p-compare--split .p-compare__layer--before{ inset:0 auto 0 0; width:var(--pos,50%); }
+.p-compare--split .p-compare__layer--after{
+  inset:0 0 0 auto; width:calc(100% - var(--pos,50%)); clip-path:none;
+}
+/* 位置（--fx/--fy）・大きさ（--zs）・引きのとき（--fit:contain）。登録画面で事例ごとに調整します（2026/12/24） */
+.p-compare--split .p-compare__layer{ overflow:hidden; background:#f4f1ec; }
+.p-compare--split .p-compare__layer--before img{
+  object-fit:var(--fit-b,cover); object-position:var(--fx-b,50%) var(--fy-b,50%);
+  transform:scale(var(--zs-b,1)); transform-origin:var(--fx-b,50%) var(--fy-b,50%);
+}
+.p-compare--split .p-compare__layer--after img{
+  object-fit:var(--fit-a,cover); object-position:var(--fx-a,50%) var(--fy-a,50%);
+  transform:scale(var(--zs-a,1)); transform-origin:var(--fx-a,50%) var(--fy-a,50%);
+}
 .p-compare__layer--before{ background:linear-gradient(135deg,#ded5cd,#c3b6ab); }
 .p-compare__layer--after {
   background:linear-gradient(135deg,#fff0e8,#ffd8c6);

@@ -120,7 +120,7 @@ if ( function_exists( 'ymkrf_crumb_ld' ) ) {
       <?php echo $pair; ?>
       <p class="p-work__thumbnote p-workpair__note">写真をおすと、大きく見られます。</p>
     <?php else : ?>
-      <?php $cmp = ymkrf_works_compare( $id, true ); ?>
+      <?php $cmp = ymkrf_works_compare( $id, true, 'hero' ); ?>
       <?php if ( $cmp ) : ?>
         <div class="p-work__hero"><?php echo $cmp; ?></div>
       <?php endif; ?>

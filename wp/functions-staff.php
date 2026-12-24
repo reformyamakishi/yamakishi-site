@@ -895,10 +895,8 @@ function ymkrf_staff_admin_cell( $staff_id, $photo = true ) {
 	$out .= '<a href="' . esc_url( (string) get_edit_post_link( $staff_id ) ) . '"'
 	     . ' style="text-decoration:none">' . esc_html( $name ) . '</a>';
 
-	$shop = function_exists( 'ymkrf_staff_shop_name' ) ? (string) ymkrf_staff_shop_name( $staff_id ) : '';
-	if ( $shop !== '' ) {
-		$out .= '<br><span style="font-size:11px;color:#787c82">' . esc_html( $shop ) . '</span>';
-	}
+	/* 担当者の下の店名は出しません（2026/12/24 ユーザー「担当者の下に店名入っていますが、不要」）。
+	   店舗は「施工店舗」などの列で見られます。 */
 	return $out;
 }
 endif;

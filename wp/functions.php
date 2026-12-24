@@ -154,3 +154,6 @@ add_action( 'after_setup_theme', function () {
 	add_theme_support( 'post-thumbnails' );
 	add_theme_support( 'html5', array( 'search-form', 'gallery', 'caption', 'style', 'script' ) );
 } );
+
+/* 旧サイトのエクステリアの商品16件を、1回だけ下書きで登録（2026/12/24）。終わったら消してかまいません */
+require_once get_stylesheet_directory() . '/inc/functions-exterior-import.php';

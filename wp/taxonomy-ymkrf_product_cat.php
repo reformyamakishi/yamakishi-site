@@ -987,7 +987,9 @@ if ( ! empty( $pn['items'] ) ) :
           <?php endif; ?>
 
           <?php /* 横長のカード（左に写真、右に説明と値段）を1段に1枚（2026/11/05 ユーザー「種類がまだ少ないので、フロントでの見せ方を変えた方が良い」→「横長カード」） */ ?>
-          <div class="p-pack__list p-pack__list--wide">
+          <?php /* 1種類しかないまとまりは、横長のカード（左に写真、右に説明と値段）にします
+                   （2026/12/24 ユーザー「窓リフォームと断熱リフォーム、1種類しかないから横長にして」） */ ?>
+          <div class="p-pack__list p-pack__list--wide<?php echo count( $ymkrf_sets ) === 1 ? ' p-pack__list--one' : ''; ?>">
             <?php foreach ( $ymkrf_sets as $ibasename => $iset ) :
 
               /* 値段の行（6帖 → 8帖 のように、安い順。値段が空のものは出しません） */

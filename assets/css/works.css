@@ -36,6 +36,9 @@
 .p-work__thumb{ display:block; text-decoration:none; }
 .p-work__solo{ aspect-ratio:4/3; overflow:hidden; background:var(--bg-gray); }
 .p-work__solo img{ width:100%; height:100%; object-fit:cover; display:block; }
+/* 一覧のカード：After写真を切らずに1枚（2026/12/24） */
+.p-work__cardafter{ position:relative; aspect-ratio:4/3; overflow:hidden; background:#f4f1ec; }
+.p-work__cardafter img{ width:100%; height:100%; object-fit:contain; display:block; }
 .p-work__title a{ color:inherit; text-decoration:none; }
 .p-work__title a:hover{ color:var(--brand-dark); }
 
@@ -74,8 +77,12 @@
 /* Before / After を2枚ならべる（施工事例のページ）
    写真は切らずに、同じ形の枠の中に収めます。（2026/12/23） */
 .p-workpair{
-  display:grid; grid-template-columns:1fr 28px 1fr; align-items:center; gap:6px;
+  display:flex; align-items:center; gap:6px;
 }
+/* 幅を写真の横長さの比で分けると、高さがそろい、余白も切れも出ません（2026/12/24） */
+.p-workpair__item--before{ flex:var(--ar-b,1.33) 1 0; min-width:0; }
+.p-workpair__item--after { flex:var(--ar-a,1.33) 1 0; min-width:0; }
+.p-workpair__arrow{ flex:none; margin:0 4px; }
 .p-workpair__item{ position:relative; margin:0; }
 .p-workpair__link{
   display:block; aspect-ratio:var(--pair-ar,1.33);
@@ -83,6 +90,8 @@
   border:2px solid var(--border); background:#f4f1ec;
 }
 .p-workpair__item--after .p-workpair__link{ border-color:var(--brand); }
+.p-workpair__item--before .p-workpair__link{ aspect-ratio:var(--ar-b,1.33); }
+.p-workpair__item--after  .p-workpair__link{ aspect-ratio:var(--ar-a,1.33); }
 .p-workpair__link img{ width:100%; height:100%; object-fit:contain; display:block; }
 .p-workpair__tag{
   position:absolute; top:10px; left:10px;
@@ -98,7 +107,9 @@
 }
 .p-workpair__note{ margin-top:10px; }
 /* 縦にならべる（上がBefore・下がAfter）。写真の形のまま大きく出します */
-.p-workpair--stack{ grid-template-columns:1fr; gap:4px; }
+.p-workpair--stack{ flex-direction:column; align-items:stretch; gap:4px; }
+.p-workpair--stack .p-workpair__item--before, .p-workpair--stack .p-workpair__item--after{ flex:none; }
+.p-workpair--stack .p-workpair__arrow{ flex:none; align-self:center; }
 .p-workpair--stack .p-workpair__link{ aspect-ratio:auto; }
 .p-workpair--stack .p-workpair__link img{ height:auto; }
 .p-workpair--stack .p-workpair__arrow{
@@ -106,7 +117,9 @@
   border-top:16px solid var(--brand); border-bottom:0;
 }
 @media (max-width:600px){
-  .p-workpair{ grid-template-columns:1fr; gap:4px; }
+  .p-workpair{ flex-direction:column; align-items:stretch; gap:4px; }
+  .p-workpair__item--before, .p-workpair__item--after{ flex:none; }
+  .p-workpair__arrow{ flex:none; align-self:center; }
   .p-workpair__arrow{
     border-left:14px solid transparent; border-right:14px solid transparent;
     border-top:16px solid var(--brand); border-bottom:0;

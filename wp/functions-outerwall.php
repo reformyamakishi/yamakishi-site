@@ -252,103 +252,7 @@ function ymkrf_ow_default_html() {
       </p>
     </div>
 
-    <div class="p-ow__pricebox">
-      <h3 class="p-ow__pricettl">外壁塗装</h3>
-      <p class="p-ow__pricelead">足場・高圧洗浄・下地処理・下塗り・中塗り・上塗り・10年保証まで込みの価格です。（シリコンのみ保証3年になります）</p>
-
-      <div class="p-ow__table">
-        <div class="p-ow__thead">
-          <span>塗料の種類</span>
-          <span>〜100㎡</span>
-          <span>〜150㎡</span>
-          <span>〜200㎡</span>
-          <span>もちの目安</span>
-        </div>
-
-        <div class="p-ow__trow">
-          <div class="p-ow__tname">シリコン</div>
-          <div class="p-ow__tcell" data-lbl="〜100㎡"><span class="p-ow__tyen">49.8<small>万円</small></span></div>
-          <div class="p-ow__tcell" data-lbl="〜150㎡"><span class="p-ow__tyen">74.7<small>万円</small></span></div>
-          <div class="p-ow__tcell" data-lbl="〜200㎡"><span class="p-ow__tyen">99.6<small>万円</small></span></div>
-          <div class="p-ow__tcell p-ow__tcell--life" data-lbl="もちの目安"><span class="p-ow__tlife">12〜15年</span></div>
-        </div>
-        <div class="p-ow__trow">
-          <div class="p-ow__tname">プレミアムシリコン<span class="p-ow__tsub">ラジカル</span></div>
-          <div class="p-ow__tcell" data-lbl="〜100㎡"><span class="p-ow__tyen">54.8<small>万円</small></span></div>
-          <div class="p-ow__tcell" data-lbl="〜150㎡"><span class="p-ow__tyen">82.2<small>万円</small></span></div>
-          <div class="p-ow__tcell" data-lbl="〜200㎡"><span class="p-ow__tyen">109.6<small>万円</small></span></div>
-          <div class="p-ow__tcell p-ow__tcell--life" data-lbl="もちの目安"><span class="p-ow__tlife">15〜17年</span></div>
-        </div>
-        <div class="p-ow__trow">
-          <div class="p-ow__tname">遮熱シリコン</div>
-          <div class="p-ow__tcell" data-lbl="〜100㎡"><span class="p-ow__tyen">59.8<small>万円</small></span></div>
-          <div class="p-ow__tcell" data-lbl="〜150㎡"><span class="p-ow__tyen">89.7<small>万円</small></span></div>
-          <div class="p-ow__tcell" data-lbl="〜200㎡"><span class="p-ow__tyen">119.6<small>万円</small></span></div>
-          <div class="p-ow__tcell p-ow__tcell--life" data-lbl="もちの目安"><span class="p-ow__tlife">13〜15年</span></div>
-        </div>
-        <div class="p-ow__trow">
-          <div class="p-ow__tname">無機シリコン</div>
-          <div class="p-ow__tcell" data-lbl="〜100㎡"><span class="p-ow__tyen">64.8<small>万円</small></span></div>
-          <div class="p-ow__tcell" data-lbl="〜150㎡"><span class="p-ow__tyen">97.2<small>万円</small></span></div>
-          <div class="p-ow__tcell" data-lbl="〜200㎡"><span class="p-ow__tyen">129.6<small>万円</small></span></div>
-          <div class="p-ow__tcell p-ow__tcell--life" data-lbl="もちの目安"><span class="p-ow__tlife">17〜20年</span></div>
-        </div>
-        <div class="p-ow__trow">
-          <div class="p-ow__tname">フッ素</div>
-          <div class="p-ow__tcell" data-lbl="〜100㎡"><span class="p-ow__tyen">69.8<small>万円</small></span></div>
-          <div class="p-ow__tcell" data-lbl="〜150㎡"><span class="p-ow__tyen">104.7<small>万円</small></span></div>
-          <div class="p-ow__tcell" data-lbl="〜200㎡"><span class="p-ow__tyen">139.6<small>万円</small></span></div>
-          <div class="p-ow__tcell p-ow__tcell--life" data-lbl="もちの目安"><span class="p-ow__tlife">17〜20年</span></div>
-        </div>
-        <div class="p-ow__trow">
-          <div class="p-ow__tname">無機</div>
-          <div class="p-ow__tcell" data-lbl="〜100㎡"><span class="p-ow__tyen">74.8<small>万円</small></span></div>
-          <div class="p-ow__tcell" data-lbl="〜150㎡"><span class="p-ow__tyen">112.2<small>万円</small></span></div>
-          <div class="p-ow__tcell" data-lbl="〜200㎡"><span class="p-ow__tyen">149.6<small>万円</small></span></div>
-          <div class="p-ow__tcell p-ow__tcell--life" data-lbl="もちの目安"><span class="p-ow__tlife">20年以上</span></div>
-        </div>
-      </div>
-
-      <ul class="p-ow__pricenotes">
-        <li>破風・軒天の塗装は、別にお見積りをお出しします。</li>
-        <li>2024年4月1日の法改正で足場の基準が変わりました。上の金額は、新しい基準の足場代を含んだ価格です。</li>
-      </ul>
-    </div>
-
-    <div class="p-ow__pricebox">
-      <h3 class="p-ow__pricettl">屋根塗装</h3>
-      <p class="p-ow__pricelead">高圧洗浄・下地処理・下塗り・中塗り・上塗り・3〜5年保証まで込みの価格です。</p>
-
-      <div class="p-ow__table">
-        <div class="p-ow__thead">
-          <span>塗料の種類</span>
-          <span>50㎡</span>
-          <span>100㎡</span>
-          <span>150㎡</span>
-          <span>もちの目安</span>
-        </div>
-
-        <div class="p-ow__trow">
-          <div class="p-ow__tname">遮熱シリコン</div>
-          <div class="p-ow__tcell" data-lbl="50㎡"><span class="p-ow__tyen">19.8<small>万円</small></span></div>
-          <div class="p-ow__tcell" data-lbl="100㎡"><span class="p-ow__tyen">39.6<small>万円</small></span></div>
-          <div class="p-ow__tcell" data-lbl="150㎡"><span class="p-ow__tyen">59.4<small>万円</small></span></div>
-          <div class="p-ow__tcell p-ow__tcell--life" data-lbl="もちの目安"><span class="p-ow__tlife">13〜15年</span></div>
-        </div>
-        <div class="p-ow__trow">
-          <div class="p-ow__tname">遮熱フッ素</div>
-          <div class="p-ow__tcell" data-lbl="50㎡"><span class="p-ow__tyen">29.8<small>万円</small></span></div>
-          <div class="p-ow__tcell" data-lbl="100㎡"><span class="p-ow__tyen">59.6<small>万円</small></span></div>
-          <div class="p-ow__tcell" data-lbl="150㎡"><span class="p-ow__tyen">89.4<small>万円</small></span></div>
-          <div class="p-ow__tcell p-ow__tcell--life" data-lbl="もちの目安"><span class="p-ow__tlife">17〜20年</span></div>
-        </div>
-      </div>
-
-      <ul class="p-ow__pricenotes">
-        <li>保証の年数は、屋根の状態によって変わります。</li>
-        <li>屋根だけを塗る場合は、足場代が別になります。</li>
-      </ul>
-    </div>
+    {{料金表}}
 
     <p class="p-guide__note">
       ※上の金額は税込です。お家の形や、いまの壁・屋根の傷みぐあいによって変わることがあります。<br>
@@ -681,6 +585,104 @@ function ymkrf_ow_css() {
 
 
 /* ============================================================
+   2-b. 料金表（2026/12/24 ユーザー「料金表をダッシュボードで直せるように」）
+   ------------------------------------------------------------
+   「外壁・屋根ページ ＞ 料金表」のタブで、表の形のまま直せます。
+   HTMLの中の {{料金表}} のところに、この表が入ります。
+   保存さき … ymkrf_ow_prices
+   ============================================================ */
+function ymkrf_ow_prices_default() {
+	return array(
+		array(
+			'title' => '外壁塗装',
+			'lead'  => '足場・高圧洗浄・下地処理・下塗り・中塗り・上塗り・10年保証まで込みの価格です。（シリコンのみ保証3年になります）',
+			'heads' => array( '〜100㎡', '〜150㎡', '〜200㎡' ),
+			'rows'  => array(
+				array( 'name' => 'シリコン',           'sub' => '',       'p' => array( '49.8', '74.7', '99.6' ),  'life' => '12〜15年' ),
+				array( 'name' => 'プレミアムシリコン', 'sub' => 'ラジカル', 'p' => array( '54.8', '82.2', '109.6' ), 'life' => '15〜17年' ),
+				array( 'name' => '遮熱シリコン',       'sub' => '',       'p' => array( '59.8', '89.7', '119.6' ), 'life' => '13〜15年' ),
+				array( 'name' => '無機シリコン',       'sub' => '',       'p' => array( '64.8', '97.2', '129.6' ), 'life' => '17〜20年' ),
+				array( 'name' => 'フッ素',             'sub' => '',       'p' => array( '69.8', '104.7', '139.6' ), 'life' => '17〜20年' ),
+				array( 'name' => '無機',               'sub' => '',       'p' => array( '74.8', '112.2', '149.6' ), 'life' => '20年以上' ),
+			),
+			'notes' => array(
+				'破風・軒天の塗装は、別にお見積りをお出しします。',
+				'2024年4月1日の法改正で足場の基準が変わりました。上の金額は、新しい基準の足場代を含んだ価格です。',
+			),
+		),
+		array(
+			'title' => '屋根塗装',
+			'lead'  => '高圧洗浄・下地処理・下塗り・中塗り・上塗り・3〜5年保証まで込みの価格です。',
+			'heads' => array( '50㎡', '100㎡', '150㎡' ),
+			'rows'  => array(
+				array( 'name' => '遮熱シリコン', 'sub' => '', 'p' => array( '19.8', '39.6', '59.4' ), 'life' => '13〜15年' ),
+				array( 'name' => '遮熱フッ素',   'sub' => '', 'p' => array( '29.8', '59.6', '89.4' ), 'life' => '17〜20年' ),
+			),
+			'notes' => array(
+				'保証の年数は、屋根の状態によって変わります。',
+				'屋根だけを塗る場合は、足場代が別になります。',
+			),
+		),
+	);
+}
+
+function ymkrf_ow_prices() {
+	$v = get_option( 'ymkrf_ow_prices' );
+	return ( is_array( $v ) && $v ) ? $v : ymkrf_ow_prices_default();
+}
+
+/** 料金表のHTML（{{料金表}} に入ります） */
+function ymkrf_ow_prices_html() {
+	$o = '';
+	foreach ( ymkrf_ow_prices() as $g ) {
+		$heads = array_values( array_filter( array_map( 'trim', (array) $g['heads'] ), 'strlen' ) );
+		$n     = count( $heads );
+		$o .= '<div class="p-ow__pricebox">';
+		$o .= '<h3 class="p-ow__pricettl">' . esc_html( $g['title'] ) . '</h3>';
+		if ( trim( (string) $g['lead'] ) !== '' ) $o .= '<p class="p-ow__pricelead">' . esc_html( $g['lead'] ) . '</p>';
+		$o .= '<div class="p-ow__table" data-cols="' . (int) $n . '">';
+		$o .= '<div class="p-ow__thead"><span>塗料の種類</span>';
+		foreach ( $heads as $h ) $o .= '<span>' . esc_html( $h ) . '</span>';
+		$o .= '<span>もちの目安</span></div>';
+		foreach ( (array) $g['rows'] as $r ) {
+			$o .= '<div class="p-ow__trow"><div class="p-ow__tname">' . esc_html( $r['name'] )
+			    . ( trim( (string) $r['sub'] ) !== '' ? '<span class="p-ow__tsub">' . esc_html( $r['sub'] ) . '</span>' : '' ) . '</div>';
+			foreach ( $heads as $i => $h ) {
+				$v = isset( $r['p'][ $i ] ) ? trim( (string) $r['p'][ $i ] ) : '';
+				$o .= '<div class="p-ow__tcell" data-lbl="' . esc_attr( $h ) . '">'
+				    . ( $v !== '' ? '<span class="p-ow__tyen">' . esc_html( $v ) . '<small>万円</small></span>'
+				                  : '<span class="p-ow__tlife">お見積り</span>' ) . '</div>';
+			}
+			$o .= '<div class="p-ow__tcell p-ow__tcell--life" data-lbl="もちの目安"><span class="p-ow__tlife">' . esc_html( $r['life'] ) . '</span></div>';
+			$o .= '</div>';
+		}
+		$o .= '</div>';
+		$notes = array_filter( array_map( 'trim', (array) $g['notes'] ), 'strlen' );
+		if ( $notes ) {
+			$o .= '<ul class="p-ow__pricenotes">';
+			foreach ( $notes as $nt ) $o .= '<li>' . esc_html( $nt ) . '</li>';
+			$o .= '</ul>';
+		}
+		$o .= '</div>';
+	}
+	return $o;
+}
+
+/* 1回だけ：前に保存したHTMLの中の料金表（手書きの表）を {{料金表}} におきかえます。
+   これで、料金表のタブで直したものが、そのままページに出ます（2026/12/24） */
+add_action( 'admin_init', function () {
+	if ( get_option( 'ymkrf_ow_prices_v1' ) ) return;
+	update_option( 'ymkrf_ow_prices_v1', 1, false );
+	$h = get_option( 'ymkrf_ow_html' );
+	if ( ! is_string( $h ) || trim( $h ) === '' || strpos( $h, '{{料金表}}' ) !== false ) return;
+	$a = strpos( $h, '<div class="p-ow__pricebox">' );
+	$b = ( $a !== false ) ? strpos( $h, '<p class="p-guide__note">', $a ) : false;
+	if ( $a === false || $b === false ) return;
+	update_option( 'ymkrf_ow_html_before_prices', $h, false );   /* 念のため、前の中身を残します */
+	update_option( 'ymkrf_ow_html', substr( $h, 0, $a ) . "{{料金表}}\n\n    " . substr( $h, $b ) );
+} );
+
+/* ============================================================
    3. 合言葉を、中身に入れかえます
    ============================================================ */
 
@@ -707,6 +709,11 @@ function ymkrf_ow_render() {
 	$h = preg_replace_callback( '/\{\{\s*劣化度\s*([0-5])\s*\}\}/u', function ( $m ) {
 		return ymkrf_ow_pigs( (int) $m[1] );
 	}, $h );
+
+	/* 料金表（料金表のタブで直したもの） */
+	if ( strpos( $h, '{{料金表}}' ) !== false ) {
+		$h = str_replace( '{{料金表}}', ymkrf_ow_prices_html(), $h );
+	}
 
 	/* 施工事例 */
 	if ( strpos( $h, '{{施工事例}}' ) !== false ) {
@@ -752,6 +759,12 @@ add_action( 'wp_head', function () {
 	$css = str_replace( array( '</style', '<style' ), '', $css );
 
 	echo "\n<style id=\"ymkrf-ow-css\">\n" . $css . "\n</style>\n";
+	/* 料金表の面積の列が3つでないとき（料金表のタブで変えたとき）の幅（2026/12/24） */
+	echo "<style id=\"ymkrf-ow-cols\">@media (min-width:701px){"
+	   . ".p-ow__table[data-cols=\"1\"] .p-ow__thead,.p-ow__table[data-cols=\"1\"] .p-ow__trow{grid-template-columns:1.5fr 1fr 1.1fr}"
+	   . ".p-ow__table[data-cols=\"2\"] .p-ow__thead,.p-ow__table[data-cols=\"2\"] .p-ow__trow{grid-template-columns:1.5fr repeat(2,1fr) 1.1fr}"
+	   . ".p-ow__table[data-cols=\"4\"] .p-ow__thead,.p-ow__table[data-cols=\"4\"] .p-ow__trow{grid-template-columns:1.5fr repeat(4,1fr) 1.1fr}"
+	   . "}</style>\n";
 }, 20 );
 
 
@@ -779,6 +792,7 @@ add_action( 'admin_menu', function () {
 
 function ymkrf_ow_tabs() {
 	return array(
+		'price' => '料金表',
 		'html' => 'HTML（ページの中身）',
 		'css'  => 'CSS（見た目）',
 		'help' => '書きかた',
@@ -790,8 +804,8 @@ function ymkrf_ow_page() {
 	if ( ! current_user_can( 'manage_options' ) ) return;
 
 	$tabs = ymkrf_ow_tabs();
-	$now  = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : 'html';
-	if ( ! isset( $tabs[ $now ] ) ) $now = 'html';
+	$now  = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : 'price';
+	if ( ! isset( $tabs[ $now ] ) ) $now = 'price';
 
 	$msg = '';
 
@@ -803,6 +817,10 @@ function ymkrf_ow_page() {
 			/* HTMLはそのまま保存します（直せるようにするのが目的なので、消しません） */
 			update_option( 'ymkrf_ow_html', (string) wp_unslash( $_POST['ow_html'] ) );
 			$msg = '保存しました。ページにすぐ反映されます。';
+		}
+		if ( $now === 'price' ) {
+			$m = ymkrf_ow_prices_save();
+			if ( $m !== '' ) $msg = $m;
 		}
 		if ( $now === 'css' && isset( $_POST['ow_css'] ) ) {
 			update_option( 'ymkrf_ow_css', (string) wp_unslash( $_POST['ow_css'] ) );
@@ -817,6 +835,7 @@ function ymkrf_ow_page() {
 
 		if ( $now === 'html' ) { delete_option( 'ymkrf_ow_html' ); $msg = 'はじめの内容にもどしました。'; }
 		if ( $now === 'css' )  { delete_option( 'ymkrf_ow_css' );  $msg = 'はじめの見た目にもどしました。'; }
+		if ( $now === 'price' ) { delete_option( 'ymkrf_ow_prices' ); $msg = '料金表をはじめの内容にもどしました。'; }
 	}
 
 	$url = function_exists( 'ymkrf_cat_url' ) ? ymkrf_cat_url( 'outer-wall' ) : home_url( '/products/outer-wall/' );
@@ -857,7 +876,9 @@ function ymkrf_ow_page() {
 	    <?php endforeach; ?>
 	  </h2>
 
-	  <?php if ( $now === 'html' ) : ?>
+	  <?php if ( $now === 'price' ) : ymkrf_ow_prices_form(); ?>
+
+	  <?php elseif ( $now === 'html' ) : ?>
 
 	    <div class="notice notice-warning" style="max-width:960px">
 	      <p>
@@ -911,6 +932,7 @@ function ymkrf_ow_page() {
 	        <tr><td><code>{{劣化度3}}</code></td><td>とんとこトンの目じるし。1〜5で書きます</td></tr>
 	        <tr><td><code>{{施工事例}}</code></td><td>「外壁・屋根」の施工事例が3件出ます</td></tr>
 	        <tr><td><code>{{お問い合わせ}}</code></td><td>「無料の現地調査・お見積り」「お電話」のボタン</td></tr>
+	        <tr><td><code>{{料金表}}</code></td><td>「料金表」のタブで作った表が入ります</td></tr>
 	      </table>
 
 	      <h3>写真の入れかた</h3>
@@ -956,7 +978,7 @@ function ymkrf_ow_page() {
 	      <p class="description">
 	        <?php echo $now === 'html'
 	          ? 'ここで直したものを取り消して、はじめのページの中身にもどします。'
-	          : 'ここで直したものを取り消して、はじめの見た目にもどします。'; ?>
+	          : ( $now === 'price' ? 'ここで直したものを取り消して、はじめの料金表にもどします。' : 'ここで直したものを取り消して、はじめの見た目にもどします。' ); ?>
 	      </p>
 	    </form>
 	  <?php endif; ?>
@@ -965,6 +987,250 @@ function ymkrf_ow_page() {
 	<?php
 }
 
+
+
+/* ============================================================
+   4-b. 料金表の保存と入力欄
+   ------------------------------------------------------------
+   直せる人：管理者（ほかのページと同じ）
+   ============================================================ */
+function ymkrf_ow_can_prices() {
+	return current_user_can( 'manage_options' );
+}
+
+/** 送られた料金表を保存します。返すのはお知らせの文 */
+function ymkrf_ow_prices_save() {
+	if ( ! ymkrf_ow_can_prices() ) return '';
+	if ( ! isset( $_POST['ow_g'] ) || ! is_array( $_POST['ow_g'] ) ) return '';
+		$clean = function ( $v ) { return trim( sanitize_text_field( wp_unslash( (string) $v ) ) ); };
+		$num   = function ( $v ) {
+			$v = mb_convert_kana( trim( wp_unslash( (string) $v ) ), 'n' );
+			$v = str_replace( array( ',', '万円', '万' ), '', $v );
+			return preg_match( '/^\d+(\.\d+)?$/', $v ) ? $v : '';
+		};
+		$out = array();
+		foreach ( $_POST['ow_g'] as $g ) {
+			if ( ! is_array( $g ) || ! empty( $g['del'] ) ) continue;
+			$title = $clean( isset( $g['title'] ) ? $g['title'] : '' );
+			if ( $title === '' ) continue;
+			$heads = array();
+			foreach ( (array) ( isset( $g['heads'] ) ? $g['heads'] : array() ) as $h ) $heads[] = $clean( $h );
+			$rows = array();
+			foreach ( (array) ( isset( $g['rows'] ) ? $g['rows'] : array() ) as $r ) {
+				if ( ! is_array( $r ) || ! empty( $r['del'] ) ) continue;
+				$name = $clean( isset( $r['name'] ) ? $r['name'] : '' );
+				if ( $name === '' ) continue;
+				$p = array();
+				foreach ( $heads as $i => $h ) $p[] = $num( isset( $r['p'][ $i ] ) ? $r['p'][ $i ] : '' );
+				$rows[] = array( 'name' => $name, 'sub' => $clean( isset( $r['sub'] ) ? $r['sub'] : '' ),
+				                 'p' => $p, 'life' => $clean( isset( $r['life'] ) ? $r['life'] : '' ),
+				                 'ord' => isset( $r['ord'] ) ? (float) $r['ord'] : 0 );
+			}
+			usort( $rows, function ( $x, $y ) { return $x['ord'] == $y['ord'] ? 0 : ( $x['ord'] < $y['ord'] ? -1 : 1 ); } );
+			foreach ( $rows as &$rr ) unset( $rr['ord'] );
+			unset( $rr );
+			$notes = array_values( array_filter( array_map( 'trim', explode( "\n", str_replace( "\r", '', sanitize_textarea_field( wp_unslash( (string) ( isset( $g['notes'] ) ? $g['notes'] : '' ) ) ) ) ) ), 'strlen' ) );
+			$out[] = array( 'title' => $title, 'lead' => sanitize_textarea_field( wp_unslash( (string) ( isset( $g['lead'] ) ? $g['lead'] : '' ) ) ),
+			                'heads' => $heads, 'rows' => $rows, 'notes' => $notes );
+		}
+		if ( $out ) { update_option( 'ymkrf_ow_prices', $out, false ); return '料金表を保存しました。ページにすぐ反映されます。'; }
+		return '表が1つもないので、保存しませんでした。';
+}
+
+/** 料金表の入力欄。表ごとに1枚のカードにまとめて、見やすくしています
+    （2026/12/24 ユーザー「ダッシュボード、もうちょいなんかならない？塊ごとに見やすくしてほしい」） */
+function ymkrf_ow_prices_form() {
+	$gs   = ymkrf_ow_prices();
+	$gs[] = array( 'title' => '', 'lead' => '', 'heads' => array( '', '', '' ), 'rows' => array(), 'notes' => array(), 'new' => 1 );
+	?>
+	<style>
+	  .owf{max-width:1080px}
+	  .owf__intro{background:#fff;border-left:4px solid #fe3301;padding:10px 14px;margin:0 0 18px;font-size:13.5px;line-height:1.9}
+	  .owf__card{background:#fff;border:1px solid #e3ddd6;border-radius:12px;margin:0 0 22px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+	  .owf__card.is-new{display:none;border:2px dashed #fe3301}
+	  .owf__card.is-new.is-open{display:block}
+	  .owf__head{display:flex;align-items:center;gap:10px;background:#fe3301;color:#fff;padding:10px 16px}
+	  .owf__head b{font-size:16px}
+	  .owf__head .owf__no{background:#fff;color:#fe3301;border-radius:999px;font-weight:900;font-size:12px;padding:2px 10px}
+	  .owf__head label{margin-left:auto;font-size:12.5px;opacity:.95}
+	  .owf__body{padding:6px 18px 16px}
+	  .owf__sec{border-top:1px solid #f0ebe6;padding:14px 0 6px}
+	  .owf__sec:first-child{border-top:0}
+	  .owf__ttl{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;margin:0 0 8px}
+	  .owf__ttl span{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#fff1ec;color:#fe3301;font-size:12px;font-weight:900}
+	  .owf__ttl small{font-weight:400;color:#8c8f94;font-size:12px}
+	  .owf__two{display:grid;grid-template-columns:1fr 2fr;gap:14px}
+	  .owf__two label{display:block;font-size:12px;color:#646970;margin-bottom:3px}
+	  .owf__two input,.owf__two textarea{width:100%}
+	  .owf__heads{display:flex;gap:8px;flex-wrap:wrap}
+	  .owf__heads input{width:120px;text-align:center}
+	  .owf__tbl{width:100%;border-collapse:separate;border-spacing:0;border:1px solid #f0d6cc;border-radius:8px;overflow:hidden}
+	  .owf__tbl th{background:#fff1ec;color:#a12a00;font-size:12px;font-weight:700;padding:7px 6px;text-align:center;border-bottom:1px solid #f0d6cc}
+	  .owf__tbl td{padding:5px 6px;border-bottom:1px solid #f6efea;vertical-align:middle}
+	  .owf__tbl tr:last-child td{border-bottom:0}
+	  .owf__tbl tr:nth-child(odd) td{background:#fffaf7}
+	  .owf__tbl input{width:100%;border-color:#e3ddd6}
+	  .owf__tbl input.p{text-align:right;font-weight:700;color:#c62800}
+	  .owf__tbl .c-move{width:62px;white-space:nowrap;text-align:center}
+	  .owf__tbl .c-name{width:190px}.owf__tbl .c-sub{width:110px}.owf__tbl .c-life{width:110px}.owf__tbl .c-del{width:44px;text-align:center}
+	  .owf__tbl .c-p{width:96px}
+	  .owf__mv,.owf__del{border:1px solid #dcdcde;background:#fff;border-radius:6px;width:26px;height:26px;line-height:22px;cursor:pointer;color:#50575e;padding:0}
+	  .owf__del{color:#b32d2e}
+	  .owf__mv:hover,.owf__del:hover{border-color:#fe3301}
+	  .owf__add{margin-top:10px}
+	  .owf__notes{width:100%}
+	  .owf__unit{color:#8c8f94;font-size:11px;font-weight:400}
+	  .owf__tbl .owf-off{display:none}
+	  .owf__bar{position:sticky;bottom:0;z-index:5;background:rgba(255,255,255,.96);border-top:1px solid #dcdcde;padding:10px 0;display:flex;gap:12px;align-items:center}
+	  .owf__bar .button-primary{font-size:14px;padding:4px 22px}
+	  @media (max-width:900px){ .owf__two{grid-template-columns:1fr} }
+	</style>
+
+	<div class="owf">
+	  <div class="owf__intro">
+	    ページの「外壁・屋根塗装の価格」に出る表です。<b>表ごとに1枚のカード</b>になっています。<br>
+	    金額は<b>万円・税込の数字だけ</b>（例：49.8）。空にすると、ページでは「お見積り」と出ます。<br>
+	    行の順番は <b>▲▼</b>、消すときは <b>✕</b>。直し終わったら、いちばん下の<b>「料金表を保存する」</b>を押してください。
+	  </div>
+
+	  <form method="post" id="owf-form">
+	    <?php wp_nonce_field( 'ymkrf_ow_save', 'ymkrf_ow_nonce' ); ?>
+	    <?php foreach ( $gs as $gi => $g ) :
+	      $is_new = ! empty( $g['new'] );
+	      $heads  = array_pad( array_values( (array) $g['heads'] ), 4, '' );
+	      $pre    = 'ow_g[' . $gi . ']'; ?>
+	      <div class="owf__card<?php echo $is_new ? ' is-new' : ''; ?>" data-pre="<?php echo esc_attr( $pre ); ?>">
+	        <div class="owf__head">
+	          <span class="owf__no">表 <?php echo (int) $gi + 1; ?></span>
+	          <b class="owf__name"><?php echo $is_new ? '新しい表' : esc_html( $g['title'] ); ?></b>
+	          <?php if ( ! $is_new ) : ?>
+	            <label><input type="checkbox" name="<?php echo esc_attr( $pre ); ?>[del]" value="1"> この表をまるごと消す</label>
+	          <?php endif; ?>
+	        </div>
+	        <div class="owf__body">
+
+	          <div class="owf__sec">
+	            <p class="owf__ttl"><span>1</span>表の見出しと説明</p>
+	            <div class="owf__two">
+	              <div><label>見出し</label>
+	                <input type="text" class="owf__title" name="<?php echo esc_attr( $pre ); ?>[title]" value="<?php echo esc_attr( $g['title'] ); ?>" placeholder="例：外壁塗装"></div>
+	              <div><label>表の上の説明</label>
+	                <textarea name="<?php echo esc_attr( $pre ); ?>[lead]" rows="2"><?php echo esc_textarea( $g['lead'] ); ?></textarea></div>
+	            </div>
+	          </div>
+
+	          <div class="owf__sec">
+	            <p class="owf__ttl"><span>2</span>面積の見出し <small>（左から。使わない欄は空のまま。4つ目に書くと、表に列がふえます）</small></p>
+	            <div class="owf__heads">
+	              <?php foreach ( $heads as $hi => $h ) : ?>
+	                <input type="text" class="owf__hd" data-i="<?php echo (int) $hi; ?>" name="<?php echo esc_attr( $pre ); ?>[heads][<?php echo (int) $hi; ?>]" value="<?php echo esc_attr( $h ); ?>" placeholder="例：〜100㎡">
+	              <?php endforeach; ?>
+	            </div>
+	          </div>
+
+	          <div class="owf__sec">
+	            <p class="owf__ttl"><span>3</span>塗料と金額 <small>（上から順にページに並びます）</small></p>
+	            <table class="owf__tbl">
+	              <thead><tr>
+	                <th class="c-move">順番</th><th class="c-name">塗料の種類</th><th class="c-sub">小さい字</th>
+	                <?php foreach ( $heads as $hi => $h ) : ?>
+	                  <th class="c-p<?php echo $h === '' ? ' owf-off' : ''; ?>" data-i="<?php echo (int) $hi; ?>"><span class="owf__hl"><?php echo esc_html( $h !== '' ? $h : '（' . ( $hi + 1 ) . '列目）' ); ?></span><br><span class="owf__unit">万円</span></th>
+	                <?php endforeach; ?>
+	                <th class="c-life">もちの目安</th><th class="c-del">消す</th>
+	              </tr></thead>
+	              <tbody>
+	                <?php foreach ( array_values( (array) $g['rows'] ) as $ri => $r ) : $rp = $pre . '[rows][' . $ri . ']'; ?>
+	                  <tr>
+	                    <td class="c-move"><button type="button" class="owf__mv" data-d="-1" title="上へ">▲</button> <button type="button" class="owf__mv" data-d="1" title="下へ">▼</button>
+	                      <input type="hidden" class="owf__ord" name="<?php echo esc_attr( $rp ); ?>[ord]" value="<?php echo (int) $ri; ?>"></td>
+	                    <td><input type="text" name="<?php echo esc_attr( $rp ); ?>[name]" value="<?php echo esc_attr( $r['name'] ); ?>"></td>
+	                    <td><input type="text" name="<?php echo esc_attr( $rp ); ?>[sub]" value="<?php echo esc_attr( $r['sub'] ); ?>" placeholder="例：ラジカル"></td>
+	                    <?php foreach ( $heads as $hi => $h ) : ?>
+	                      <td class="c-p<?php echo $h === '' ? ' owf-off' : ''; ?>" data-i="<?php echo (int) $hi; ?>"><input type="text" class="p" inputmode="decimal" name="<?php echo esc_attr( $rp ); ?>[p][<?php echo (int) $hi; ?>]" value="<?php echo esc_attr( isset( $r['p'][ $hi ] ) ? $r['p'][ $hi ] : '' ); ?>"></td>
+	                    <?php endforeach; ?>
+	                    <td><input type="text" name="<?php echo esc_attr( $rp ); ?>[life]" value="<?php echo esc_attr( $r['life'] ); ?>" placeholder="例：12〜15年"></td>
+	                    <td class="c-del"><button type="button" class="owf__del" title="この行を消す">✕</button></td>
+	                  </tr>
+	                <?php endforeach; ?>
+	              </tbody>
+	            </table>
+	            <button type="button" class="button owf__add">＋ 塗料を1行足す</button>
+	          </div>
+
+	          <div class="owf__sec">
+	            <p class="owf__ttl"><span>4</span>表の下の注意書き <small>（1行に1つ。頭に「※」が自動で付きます）</small></p>
+	            <textarea class="owf__notes" name="<?php echo esc_attr( $pre ); ?>[notes]" rows="3"><?php echo esc_textarea( implode( "\n", (array) $g['notes'] ) ); ?></textarea>
+	          </div>
+
+	        </div>
+	      </div>
+	    <?php endforeach; ?>
+
+	    <p><button type="button" class="button" id="owf-newtable">＋ 新しい表を足す</button></p>
+
+	    <div class="owf__bar">
+	      <button type="submit" name="submit" value="1" class="button button-primary">料金表を保存する</button>
+	      <span class="description">保存すると、ページの表がすぐに変わります。</span>
+	    </div>
+	  </form>
+	</div>
+
+	<script>
+	( function () {
+	  var form = document.getElementById( 'owf-form' );
+	  if ( ! form ) return;
+	  var seq = 1000;
+	  function renum( tb ) {
+	    tb.querySelectorAll( 'tr' ).forEach( function ( tr, i ) { var o = tr.querySelector( '.owf__ord' ); if ( o ) o.value = i; } );
+	  }
+	  form.addEventListener( 'click', function ( e ) {
+	    var b = e.target.closest( 'button' );
+	    if ( ! b ) return;
+	    var tr = b.closest( 'tr' ), tb = tr ? tr.parentNode : null;
+	    if ( b.classList.contains( 'owf__mv' ) ) {
+	      var d = parseInt( b.getAttribute( 'data-d' ), 10 );
+	      if ( d < 0 && tr.previousElementSibling ) tb.insertBefore( tr, tr.previousElementSibling );
+	      if ( d > 0 && tr.nextElementSibling ) tb.insertBefore( tr.nextElementSibling, tr );
+	      renum( tb );
+	    } else if ( b.classList.contains( 'owf__del' ) ) {
+	      tr.remove(); renum( tb );
+	    } else if ( b.classList.contains( 'owf__add' ) ) {
+	      var card = b.closest( '.owf__card' ), pre = card.getAttribute( 'data-pre' ), body = card.querySelector( 'tbody' );
+	      var n = card.querySelectorAll( '.owf__hd' ).length, rp = pre + '[rows][' + ( seq++ ) + ']';
+	      var h = '<td class="c-move"><button type="button" class="owf__mv" data-d="-1" title="上へ">▲</button> <button type="button" class="owf__mv" data-d="1" title="下へ">▼</button>'
+	            + '<input type="hidden" class="owf__ord" name="' + rp + '[ord]" value="0"></td>'
+	            + '<td><input type="text" name="' + rp + '[name]" placeholder="塗料の種類"></td>'
+	            + '<td><input type="text" name="' + rp + '[sub]" placeholder="例：ラジカル"></td>';
+	      for ( var i = 0; i < n; i++ ) {
+	        var off = ! ( card.querySelector( '.owf__hd[data-i="' + i + '"]' ).value || '' ).trim();
+	        h += '<td class="c-p' + ( off ? ' owf-off' : '' ) + '" data-i="' + i + '"><input type="text" class="p" inputmode="decimal" name="' + rp + '[p][' + i + ']"></td>';
+	      }
+	      h += '<td><input type="text" name="' + rp + '[life]" placeholder="例：12〜15年"></td>'
+	         + '<td class="c-del"><button type="button" class="owf__del" title="この行を消す">✕</button></td>';
+	      var row = document.createElement( 'tr' ); row.innerHTML = h; body.appendChild( row ); renum( body );
+	      row.querySelector( 'input[type=text]' ).focus();
+	    } else if ( b.id === 'owf-newtable' ) {
+	      var nc = form.querySelector( '.owf__card.is-new' );
+	      if ( nc ) { nc.classList.add( 'is-open' ); nc.scrollIntoView( { behavior: 'smooth', block: 'start' } ); b.style.display = 'none'; }
+	    }
+	  } );
+	  /* 見出しを打つと、カードの帯と表の見出しも変わります */
+	  form.addEventListener( 'input', function ( e ) {
+	    var t = e.target, card = t.closest( '.owf__card' );
+	    if ( ! card ) return;
+	    if ( t.classList.contains( 'owf__title' ) ) card.querySelector( '.owf__name' ).textContent = t.value || '新しい表';
+	    if ( t.classList.contains( 'owf__hd' ) ) {
+	      var th = card.querySelector( 'th.c-p[data-i="' + t.getAttribute( 'data-i' ) + '"] .owf__hl' );
+	      if ( th ) th.textContent = t.value || '（' + ( parseInt( t.getAttribute( 'data-i' ), 10 ) + 1 ) + '列目）';
+	      /* 見出しが空の列は、表から隠します（書くと出ます） */
+	      var on = !! t.value.trim();
+	      card.querySelectorAll( '.c-p[data-i="' + t.getAttribute( 'data-i' ) + '"]' ).forEach( function ( c ) { c.classList.toggle( 'owf-off', ! on ); } );
+	    }
+	  } );
+	} )();
+	</script>
+	<?php
+}
 
 /* ============================================================
    5. 「どこにあるか分からない」を防ぐための案内
@@ -979,7 +1245,7 @@ function ymkrf_ow_page() {
    ============================================================ */
 
 /** 外壁・屋根ページの編集画面のURL */
-function ymkrf_ow_admin_url( $tab = 'html' ) {
+function ymkrf_ow_admin_url( $tab = 'price' ) {
 	return add_query_arg(
 		array( 'post_type' => 'ymkrf_product', 'page' => 'ymkrf-outerwall', 'tab' => $tab ),
 		admin_url( 'edit.php' )

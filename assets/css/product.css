@@ -2207,6 +2207,22 @@ a.p-pack__item:hover{ border-color:var(--brand); transform:translateY(-4px); box
 @media (min-width:1024px){
   .p-pack__list--wide .p-pack__item{flex-basis:calc((100% - 48px) / 3)}
 }
+/* 1種類しかないまとまり（窓・断熱など）は、パソコン・タブレットで横長のカードに。
+   左に写真、右に説明と値段。スマホはほかと同じ縦長です（2026/12/24） */
+@media (min-width:768px){
+  .p-pack__list--wide.p-pack__list--one .p-pack__item{
+    flex:0 1 100%;max-width:920px;
+    display:grid;grid-template-columns:minmax(0,50%) minmax(0,1fr);grid-template-rows:1fr auto;
+  }
+  .p-pack__list--one .p-pack__ba{grid-column:1;grid-row:1 / span 2;align-self:stretch}
+  .p-pack__list--one .p-pack__ba--photo .p-pack__photo{flex:1 1 auto;aspect-ratio:4/3}
+  .p-pack__list--one .p-pack__body{grid-column:2;grid-row:1;padding:22px 26px 6px}
+  .p-pack__list--one .p-pack__prices{grid-column:2;grid-row:2;align-self:end;padding:10px 26px 22px}
+  .p-pack__list--one .p-pack__name{font-size:17px}
+  /* 写真は切らずに全体を出します。まわりの余白はうすいベージュ（2026/12/24 ユーザー「まわり空間あっても良いから全体映るように」） */
+  .p-pack__list--one .p-pack__photo{background:#f4f1ec}
+  .p-pack__list--one .p-pack__photo img{object-fit:contain !important}
+}
 
 /* カードの中では、写真をまん中で見せます
    （施工事例の大きな写真は左右に寄せていますが、小さい枠だと切れすぎます） */

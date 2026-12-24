@@ -2491,6 +2491,180 @@ function ymkrf_works_metabox( $post ) {
 	            スライダーは、左半分がBefore・右半分がAfterです。<b>同じ場所・同じ向きで撮った写真</b>のときに向いています。
 	            新しい商品が写真の左のほうにあると、かくれてしまいます。</p>
 	        </fieldset>
+	        <?php
+	        /* 一覧のカードの写真を、自分で動かす・大きくする（2026/12/24 ユーザー「自分でズームしたり位置を変えたり、調整したい」）
+	           見本の写真をドラッグすると位置が、つまみで大きさが変わります。「更新」で一覧に反映されます。 */
+	        $ymkrf_prev = ymkrf_works_compare( $post->ID );
+	        $ymkrf_cv   = array( 'b' => ymkrf_works_cardview( $post->ID, 'before' ), 'a' => ymkrf_works_cardview( $post->ID, 'after' ) );
+	        $ymkrf_bs   = ymkrf_works_photos( $post->ID, 'before' );
+	        $ymkrf_as   = ymkrf_works_photos( $post->ID, 'after' );
+	        $ymkrf_att  = array( 'b' => $ymkrf_bs ? (int) $ymkrf_bs[0] : 0,
+	                             'a' => $ymkrf_as ? (int) $ymkrf_as[0] : (int) get_post_thumbnail_id( $post->ID ) );
+	        $ymkrf_zmin = array( 'b' => ymkrf_works_card_zmin( $ymkrf_att['b'] ), 'a' => ymkrf_works_card_zmin( $ymkrf_att['a'] ) );
+	        $ymkrf_rr   = array( 'b' => ymkrf_works_card_r( $ymkrf_att['b'] ), 'a' => ymkrf_works_card_r( $ymkrf_att['a'] ) );
+	        ?>
+	        <fieldset class="ymkrf-cardedit" style="margin-top:10px;padding:10px 12px;border:1px solid #dcdcde;border-radius:6px;background:#fff">
+	          <b>見出しの写真</b>
+	          <span style="color:#646970">（一覧ページなどの小さいカードは、左半分にBefore・右半分にAfterが出ます）</span>
+	          <?php foreach ( array( 'b', 'a' ) as $ymkrf_k ) : ?>
+	            <input type="hidden" name="_ymkrf_card_<?php echo esc_attr( $ymkrf_k ); ?>"
+	                   value="<?php echo esc_attr( implode( ',', $ymkrf_cv[ $ymkrf_k ] ) ); ?>">
+	          <?php endforeach; ?>
+	          <?php if ( $ymkrf_prev && strpos( $ymkrf_prev, 'p-compare--split' ) !== false ) : ?>
+	            <?php
+	            /* 写真が横長（カードの半分より横に長い）か。横長は1倍のとき上下に動く余地がありません */
+	            $ymkrf_wide = array();
+	            foreach ( $ymkrf_att as $ymkrf_kk => $ymkrf_aid ) {
+	              $ymkrf_wide[ $ymkrf_kk ] = ( $ymkrf_aid ? (float) ymkrf_works_photo_ar( $ymkrf_aid ) : 1.5 ) > ( 2 / 3 ) ? 1 : 0;
+	            } ?>
+	            <div class="ymkrf-cardprev" data-rb="<?php echo esc_attr( round( $ymkrf_rr['b'], 4 ) ); ?>" data-ra="<?php echo esc_attr( round( $ymkrf_rr['a'], 4 ) ); ?>"
+	                 data-wb="<?php echo (int) $ymkrf_wide['b']; ?>" data-wa="<?php echo (int) $ymkrf_wide['a']; ?>"><?php echo $ymkrf_prev; /* phpcs:ignore */ ?></div>
+	            <div class="ymkrf-cardctl">
+	              <?php foreach ( array( 'b' => 'Before', 'a' => 'After' ) as $ymkrf_k => $ymkrf_l ) : ?>
+	                <div class="ymkrf-cardctl__row" data-k="<?php echo esc_attr( $ymkrf_k ); ?>">
+	                  <b><?php echo esc_html( $ymkrf_l ); ?></b>
+	                  <label>左右
+	                    <span class="ymkrf-cardctl__end">左</span>
+	                    <input type="range" min="0" max="100" step="1" value="<?php echo esc_attr( $ymkrf_cv[ $ymkrf_k ][0] ); ?>" class="ymkrf-cardctl__x">
+	                    <span class="ymkrf-cardctl__end">右</span></label>
+	                  <label>上下
+	                    <span class="ymkrf-cardctl__end">上</span>
+	                    <input type="range" min="0" max="100" step="1" value="<?php echo esc_attr( $ymkrf_cv[ $ymkrf_k ][1] ); ?>" class="ymkrf-cardctl__y">
+	                    <span class="ymkrf-cardctl__end">下</span></label>
+	                  <label>大きさ
+	                    <span class="ymkrf-cardctl__end">引き</span>
+	                    <input type="range" min="<?php echo esc_attr( $ymkrf_zmin[ $ymkrf_k ] ); ?>" max="3" step="0.01" value="<?php echo esc_attr( $ymkrf_cv[ $ymkrf_k ][2] ); ?>" class="ymkrf-cardctl__zoom">
+	                    <span class="ymkrf-cardctl__end">ズーム</span>
+	                    <span class="ymkrf-cardctl__zv"></span></label>
+	                  <button type="button" class="button button-small ymkrf-cardctl__reset">もとにもどす</button>
+	                  <span class="ymkrf-cardctl__auto" hidden style="color:#b32d2e">動かせるように、大きさを1.2倍にしました</span>
+	                </div>
+	              <?php endforeach; ?>
+	              <p class="description" style="margin:6px 0 0">
+	                <b>左右・上下</b>のつまみで、見える位置を動かせます。見本の<b>写真をドラッグ</b>しても動きます。<br>
+	                <b>大きさ</b>のつまみで、ズームできます。庭や空が大きいときは、大きくしてから「上下」「左右」で家のほうへ動かしてください。<br>
+	                <b>引き</b>へ動かすと、写真の全体が見えるところまで小さくできます（まわりにうすいベージュの余白が出ます）。<br>
+	                ※ 1倍のときに、はみ出していない向き（横長の写真の上下など）へ動かすと、自動で1.2倍になって動くようになります。<br>
+	                終わったら「<b>更新</b>」を押すと、一覧に反映されます。</p>
+	            </div>
+	            <style>
+	              .ymkrf-cardprev{ width:351px; max-width:100%; margin-top:8px; border:2px solid #e6ded9; border-radius:10px; overflow:hidden; }
+	              .ymkrf-cardprev .p-compare{ position:relative; aspect-ratio:4/3; overflow:hidden; user-select:none; touch-action:none; }
+	              .ymkrf-cardprev .p-compare__layer{ position:absolute; top:0; bottom:0; overflow:hidden; cursor:grab; }
+	              .ymkrf-cardprev .p-compare__layer.is-drag{ cursor:grabbing; }
+	              .ymkrf-cardprev .p-compare__layer--before{ left:0; width:var(--pos,50%); background:#f4f1ec; }
+	              .ymkrf-cardprev .p-compare__layer--after{ right:0; width:calc(100% - var(--pos,50%)); background:#f4f1ec; }
+	              .ymkrf-cardprev .p-compare__layer img{ width:100%; height:100%; display:block; pointer-events:none; -webkit-user-drag:none; }
+	              .ymkrf-cardprev .p-compare__layer--before img{ object-fit:var(--fit-b,cover); object-position:var(--fx-b,50%) var(--fy-b,50%);
+	                transform:scale(var(--zs-b,1)); transform-origin:var(--fx-b,50%) var(--fy-b,50%); }
+	              .ymkrf-cardprev .p-compare__layer--after img{ object-fit:var(--fit-a,cover); object-position:var(--fx-a,50%) var(--fy-a,50%);
+	                transform:scale(var(--zs-a,1)); transform-origin:var(--fx-a,50%) var(--fy-a,50%); }
+	              .ymkrf-cardprev .p-compare__tag{ position:absolute; top:10px; z-index:3; background:rgba(43,35,32,.82); color:#fff;
+	                font-size:11px; font-weight:900; padding:3px 10px; border-radius:999px; pointer-events:none; }
+	              .ymkrf-cardprev .p-compare__tag--before{ left:10px; }
+	              .ymkrf-cardprev .p-compare__tag--after{ right:10px; background:#fe3301; }
+	              .ymkrf-cardprev .p-compare__handle{ position:absolute; top:0; bottom:0; left:var(--pos,50%); width:3px; background:#fff; z-index:4; pointer-events:none; }
+	              .ymkrf-cardprev .p-compare__hint{ display:none; }
+	              .ymkrf-cardctl__row{ display:flex; align-items:center; gap:14px; margin-top:8px; flex-wrap:wrap; }
+	              .ymkrf-cardctl__row > b{ width:4.5em; }
+	              .ymkrf-cardctl__row label{ display:flex; align-items:center; gap:6px; }
+	              .ymkrf-cardctl__zoom{ width:140px; }
+	              .ymkrf-cardctl__x, .ymkrf-cardctl__y{ width:120px; }
+	              .ymkrf-cardctl__end{ color:#8c8f94; font-size:12px; }
+	              .ymkrf-cardctl__zv{ display:inline-block; width:3.2em; color:#646970; }
+	            </style>
+	            <script>
+	            ( function () {
+	              var box = document.querySelector( '.ymkrf-cardprev .p-compare' );
+	              if ( ! box ) return;
+	              box.removeAttribute( 'data-compare' );
+	              box.style.setProperty( '--pos', '50%' );
+	              var st = {};
+	              function inp( k ) { return document.querySelector( 'input[name="_ymkrf_card_' + k + '"]' ); }
+	              function load( k ) {
+	                var v = ( inp( k ).value || '50,50,1' ).split( ',' ).map( parseFloat );
+	                st[ k ] = { x: isNaN( v[0] ) ? 50 : v[0], y: isNaN( v[1] ) ? 50 : v[1], z: isNaN( v[2] ) ? 1 : v[2] };
+	              }
+	              function show( k ) {
+	                var s = st[ k ];
+	                box.style.setProperty( '--fx-' + k, s.x + '%' );
+	                box.style.setProperty( '--fy-' + k, s.y + '%' );
+	                box.style.setProperty( '--zm-' + k, s.z );
+	                var rr = parseFloat( box.parentNode.getAttribute( 'data-r' + k ) ) || 1;
+	                box.style.setProperty( '--fit-' + k, s.z >= 1 ? 'cover' : 'contain' );
+	                box.style.setProperty( '--zs-' + k, s.z >= 1 ? s.z : Math.max( 1, s.z * rr ) );
+	                inp( k ).value = Math.round( s.x ) + ',' + Math.round( s.y ) + ',' + ( Math.round( s.z * 100 ) / 100 );
+	                var row = document.querySelector( '.ymkrf-cardctl__row[data-k="' + k + '"]' );
+	                if ( row ) {
+	                  row.querySelector( '.ymkrf-cardctl__zoom' ).value = s.z;
+	                  row.querySelector( '.ymkrf-cardctl__x' ).value = s.x;
+	                  row.querySelector( '.ymkrf-cardctl__y' ).value = s.y;
+	                  row.querySelector( '.ymkrf-cardctl__zv' ).textContent = ( Math.round( s.z * 10 ) / 10 ) + '倍';
+	                }
+	              }
+	              [ 'b', 'a' ].forEach( function ( k ) { load( k ); show( k ); } );
+
+	              /* 1倍ちょうどだと、横長の写真は上下に、たて長の写真は左右に動く余地がありません。
+	                 その向きに動かしたときは、少しだけ（1.2倍に）大きくして動くようにします（2026/12/24 ユーザー「上下、動かない」） */
+	              function room( k, axis ) {
+	                var wide = box.parentNode.getAttribute( 'data-w' + k ) === '1';
+	                var stuck = ( axis === 'y' && wide ) || ( axis === 'x' && ! wide );
+	                if ( stuck && st[ k ].z >= 1 && st[ k ].z < 1.2 ) {
+	                  st[ k ].z = 1.2;
+	                  var row = document.querySelector( '.ymkrf-cardctl__row[data-k="' + k + '"]' );
+	                  var n = row && row.querySelector( '.ymkrf-cardctl__auto' );
+	                  if ( n ) { n.hidden = false; setTimeout( function () { n.hidden = true; }, 4000 ); }
+	                }
+	              }
+
+	              /* ドラッグで位置を動かす */
+	              [ [ 'b', '.p-compare__layer--before' ], [ 'a', '.p-compare__layer--after' ] ].forEach( function ( pr ) {
+	                var k = pr[0], el = box.querySelector( pr[1] );
+	                if ( ! el ) return;
+	                var sx, sy, s0;
+	                el.addEventListener( 'pointerdown', function ( e ) {
+	                  e.preventDefault();
+	                  el.setPointerCapture( e.pointerId );
+	                  el.classList.add( 'is-drag' );
+	                  sx = e.clientX; sy = e.clientY; s0 = { x: st[ k ].x, y: st[ k ].y };
+	                } );
+	                el.addEventListener( 'pointermove', function ( e ) {
+	                  if ( ! el.classList.contains( 'is-drag' ) ) return;
+	                  if ( Math.abs( e.clientY - sy ) > 4 ) room( k, 'y' );
+	                  if ( Math.abs( e.clientX - sx ) > 4 ) room( k, 'x' );
+	                  var r = el.getBoundingClientRect(), z = Math.max( 1, st[ k ].z );
+	                  /* 写真をつかんで動かす感じ：右へドラッグ → 写真の左のほうが見える */
+	                  st[ k ].x = Math.max( 0, Math.min( 100, s0.x - ( e.clientX - sx ) / r.width  * 100 / z ) );
+	                  st[ k ].y = Math.max( 0, Math.min( 100, s0.y - ( e.clientY - sy ) / r.height * 100 / z ) );
+	                  show( k );
+	                } );
+	                [ 'pointerup', 'pointercancel' ].forEach( function ( ev ) {
+	                  el.addEventListener( ev, function () { el.classList.remove( 'is-drag' ); } );
+	                } );
+	              } );
+
+	              /* 大きさ・もとにもどす */
+	              document.querySelectorAll( '.ymkrf-cardctl__row' ).forEach( function ( row ) {
+	                var k = row.getAttribute( 'data-k' );
+	                row.querySelector( '.ymkrf-cardctl__zoom' ).addEventListener( 'input', function () {
+	                  st[ k ].z = parseFloat( this.value ) || 1; show( k );
+	                } );
+	                row.querySelector( '.ymkrf-cardctl__x' ).addEventListener( 'input', function () {
+	                  room( k, 'x' ); st[ k ].x = parseFloat( this.value ); show( k );
+	                } );
+	                row.querySelector( '.ymkrf-cardctl__y' ).addEventListener( 'input', function () {
+	                  room( k, 'y' ); st[ k ].y = parseFloat( this.value ); show( k );
+	                } );
+	                row.querySelector( '.ymkrf-cardctl__reset' ).addEventListener( 'click', function () {
+	                  st[ k ] = { x: 50, y: 50, z: 1 }; show( k );
+	                } );
+	              } );
+	            } )();
+	            </script>
+	          <?php else : ?>
+	            <p class="description" style="margin-top:8px">※ BeforeとAfterの写真を両方入れて「更新」すると、ここで一覧のカードの写真を調整できるようになります。</p>
+	          <?php endif; ?>
+	        </fieldset>
 	      </td>
 	    </tr>
 
@@ -3444,6 +3618,37 @@ add_action( 'save_post_ymkrf_works', function ( $post_id ) {
 		update_post_meta( $post_id, $k, isset( $_POST[ $k ] ) ? sanitize_text_field( $_POST[ $k ] ) : '' );
 	}
 
+	/* 一覧のカードの写真（自分で動かした値）。まん中・そのまま（50,50,1）なら消します（2026/12/24） */
+	foreach ( array( 'b', 'a' ) as $k ) {
+		if ( ! isset( $_POST[ '_ymkrf_card_' . $k ] ) ) continue;
+		$v = (string) wp_unslash( $_POST[ '_ymkrf_card_' . $k ] );
+		if ( ! preg_match( '/^(\d{1,3}(?:\.\d+)?),(\d{1,3}(?:\.\d+)?),(\d(?:\.\d+)?)$/', $v, $m ) ) continue;
+		$x = max( 0, min( 100, round( (float) $m[1] ) ) );
+		$y = max( 0, min( 100, round( (float) $m[2] ) ) );
+		$z = max( 0.2, min( 3, round( (float) $m[3], 2 ) ) );
+		/* 前のボタン式の値は、この値におきかえます */
+		delete_post_meta( $post_id, '_ymkrf_cardpos_' . $k );
+		delete_post_meta( $post_id, '_ymkrf_cardposv_' . $k );
+		delete_post_meta( $post_id, '_ymkrf_cardzoom_' . $k );
+		if ( $x == 50 && $y == 50 && $z == 1 ) delete_post_meta( $post_id, '_ymkrf_card_' . $k );
+		else update_post_meta( $post_id, '_ymkrf_card_' . $k, $x . ',' . $y . ',' . $z );
+	}
+
+	/* 一覧のカードで見せる位置・大きさ（2026/12/24）。まん中・そのまま＝空 */
+	$ymkrf_cp = array(
+		'_ymkrf_cardpos_'  => array( 'left', 'right' ),
+		'_ymkrf_cardposv_' => array( 'top', 'bottom' ),
+		'_ymkrf_cardzoom_' => array( '1.5', '2' ),
+	);
+	foreach ( $ymkrf_cp as $key => $ok ) {
+		foreach ( array( 'b', 'a' ) as $k ) {
+			if ( ! isset( $_POST[ $key . $k ] ) ) continue;
+			$v = (string) wp_unslash( $_POST[ $key . $k ] );
+			if ( in_array( $v, $ok, true ) ) update_post_meta( $post_id, $key . $k, $v );
+			else delete_post_meta( $post_id, $key . $k );
+		}
+	}
+
 	/* Before／Afterの見せかた（2026/12/23）。横にならべる＝空、縦にならべる＝stack、スライダー＝slider */
 	if ( isset( $_POST['_ymkrf_ba_view'] ) ) {
 		$bav = sanitize_key( wp_unslash( $_POST['_ymkrf_ba_view'] ) );
@@ -4146,7 +4351,115 @@ function ymkrf_works_compare_img( $att_id, $which, $load, $post_id = 0 ) {
 }
 
 /** Before / After の見くらべ。Before写真が無いときは、写真1枚だけ出します */
-function ymkrf_works_compare( $post_id, $eager = false ) {
+/**
+ * 一覧のカードで、After写真1枚だけを出す事例か。
+ * （2026/12/24 ユーザー「おすすめで1例やってみて」→ まず白山市のエコキュート 2607-0371 だけ）
+ * よければ、ここを true にすると全部の事例がそうなります。
+ */
+function ymkrf_works_card_after_on( $post_id ) {
+	/* 2026/12/24 ユーザー「一覧はスライドでよいよ」→ 使わないことに。しくみだけ残します */
+	return false;
+}
+
+/**
+ * 一覧のカードのスライダーで、写真のどこを見せるか（左・まん中・右）。
+ * カードでは、Before・Afterのそれぞれが自分の半分の幅に収まるので、
+ * えらんだ位置が、かならずその半分のまん中に来ます。
+ * 登録画面の「一覧のカードで見せる位置」でえらびます。ふつうは「まん中」。
+ * （2026/12/24 ユーザー「写真もうちょっと位置えらんでほしい」）
+ */
+function ymkrf_works_cardpos_choices() {
+	return array( 'left' => '左', 'center' => 'まん中', 'right' => '右' );
+}
+function ymkrf_works_cardpos( $post_id, $which ) {
+	$v = (string) get_post_meta( $post_id, '_ymkrf_cardpos_' . ( $which === 'before' ? 'b' : 'a' ), true );
+	$map = array( 'left' => '12%', 'center' => '50%', 'right' => '88%' );
+	return isset( $map[ $v ] ) ? $map[ $v ] : '50%';
+}
+/** 上下の位置（上・まん中・下）と、大きさ（そのまま・1.5倍・2倍）。ズームするときに効きます（2026/12/24） */
+function ymkrf_works_cardpos_v_choices() {
+	return array( 'top' => '上', 'center' => 'まん中', 'bottom' => '下' );
+}
+function ymkrf_works_cardzoom_choices() {
+	return array( '1' => 'そのまま', '1.5' => '1.5倍', '2' => '2倍' );
+}
+function ymkrf_works_cardpos_v( $post_id, $which ) {
+	$v = (string) get_post_meta( $post_id, '_ymkrf_cardposv_' . ( $which === 'before' ? 'b' : 'a' ), true );
+	$map = array( 'top' => '15%', 'center' => '50%', 'bottom' => '85%' );
+	return isset( $map[ $v ] ) ? $map[ $v ] : '50%';
+}
+/** カードの style に足す文字（;--fx-b:..;--fy-b:..;--zm-b:.. など） */
+function ymkrf_works_cardview_css( $post_id, $before_id = 0, $after_id = 0 ) {
+	$o = '';
+	foreach ( array( 'before' => array( 'b', $before_id ), 'after' => array( 'a', $after_id ) ) as $w => $kv ) {
+		list( $k, $att ) = $kv;
+		list( $x, $y, $z ) = ymkrf_works_cardview( $post_id, $w );
+		list( $fit, $zs ) = ymkrf_works_card_fit( $att, (float) $z );
+		$o .= ';--fx-' . $k . ':' . (float) $x . '%;--fy-' . $k . ':' . (float) $y . '%;--zm-' . $k . ':' . (float) $z
+		    . ';--fit-' . $k . ':' . $fit . ';--zs-' . $k . ':' . $zs;
+	}
+	return $o;
+}
+
+/**
+ * 「引き」（1倍より小さく）のしくみ。
+ * 1倍＝カードの半分いっぱい（はみ出すぶんは切れる）。いちばん小さく＝写真ぜんぶが入る大きさ。
+ * そのあいだは、写真ぜんぶが入る形（contain）を r 倍まで大きくして、なめらかにつなぎます。
+ * r ＝ いっぱいの大きさ ÷ ぜんぶ入る大きさ（カードの半分はたて2：よこ… 4:3の半分＝よこ÷たて 0.667）
+ */
+function ymkrf_works_card_r( $att_id ) {
+	$a = $att_id ? (float) ymkrf_works_photo_ar( $att_id ) : 1.5;
+	$b = 2 / 3;
+	if ( $a <= 0 ) $a = 1.5;
+	return max( $a / $b, $b / $a );
+}
+function ymkrf_works_card_zmin( $att_id ) {
+	return round( 1 / ymkrf_works_card_r( $att_id ), 2 );
+}
+/** array( object-fit, 実際の拡大率 ) */
+function ymkrf_works_card_fit( $att_id, $z ) {
+	if ( $z >= 1 ) return array( 'cover', round( $z, 3 ) );
+	$r = ymkrf_works_card_r( $att_id );
+	return array( 'contain', round( max( 1, $z * $r ), 3 ) );
+}
+
+/**
+ * 一覧のカードで使う「横の位置・縦の位置・大きさ」。array( x(0-100), y(0-100), zoom(引き〜3) )
+ * 登録画面で自分で動かした値（_ymkrf_card_b / _ymkrf_card_a）があれば、それを使います。
+ * 無ければ、前のボタン式の値（左・まん中・右など）から作ります。（2026/12/24）
+ */
+function ymkrf_works_cardview( $post_id, $which ) {
+	$k = ( $which === 'before' ) ? 'b' : 'a';
+	$v = (string) get_post_meta( $post_id, '_ymkrf_card_' . $k, true );
+	if ( preg_match( '/^(\d{1,3}(?:\.\d+)?),(\d{1,3}(?:\.\d+)?),(\d(?:\.\d+)?)$/', $v, $m ) ) {
+		return array( (string) min( 100, (float) $m[1] ), (string) min( 100, (float) $m[2] ), (string) max( 0.2, min( 3, (float) $m[3] ) ) );
+	}
+	return array(
+		rtrim( ymkrf_works_cardpos( $post_id, $which ), '%' ),
+		rtrim( ymkrf_works_cardpos_v( $post_id, $which ), '%' ),
+		ymkrf_works_cardzoom( $post_id, $which ),
+	);
+}
+
+function ymkrf_works_cardzoom( $post_id, $which ) {
+	$v = (string) get_post_meta( $post_id, '_ymkrf_cardzoom_' . ( $which === 'before' ? 'b' : 'a' ), true );
+	return in_array( $v, array( '1.5', '2' ), true ) ? $v : '1';
+}
+
+/** 一覧のカード用：After写真を切らずに1枚だけ */
+function ymkrf_works_card_after( $post_id, $load ) {
+	$as = ymkrf_works_photos( $post_id, 'after' );
+	$id = $as ? (int) $as[0] : (int) get_post_thumbnail_id( $post_id );
+	if ( ! $id ) return '';
+	$url = ymkrf_works_trim_url( $id, 'large' );
+	if ( $url === '' ) return '';
+	$alt = function_exists( 'ymkrf_works_alt' ) ? ymkrf_works_alt( $post_id, 'after' ) : '施工後';
+	return '<div class="p-work__cardafter"><img src="' . esc_url( $url ) . '" alt="' . esc_attr( $alt ) . '"'
+	     . ' loading="' . esc_attr( $load ) . '" decoding="async">'
+	     . '<span class="p-compare__tag p-compare__tag--after">AFTER</span></div>';
+}
+
+function ymkrf_works_compare( $post_id, $eager = false, $mode = 'card' ) {
 	$bs = ymkrf_works_photos( $post_id, 'before' );
 	$as = ymkrf_works_photos( $post_id, 'after' );
 	$before_id = $bs ? (int) $bs[0] : 0;
@@ -4154,6 +4467,12 @@ function ymkrf_works_compare( $post_id, $eager = false ) {
 	$load      = $eager ? 'eager' : 'lazy';
 
 	if ( ! $after_id && ! $before_id ) return '';
+
+	/* 一覧のカード（事例ページの上の大きい写真ではないとき） */
+	if ( $mode !== 'hero' && $after_id && ymkrf_works_card_after_on( $post_id ) ) {
+		$card = ymkrf_works_card_after( $post_id, $load );
+		if ( $card !== '' ) return $card;
+	}
 
 	/* 片方しか無いときは、ふつうの写真として出します */
 	if ( ! $after_id || ! $before_id ) {
@@ -4171,7 +4490,10 @@ function ymkrf_works_compare( $post_id, $eager = false ) {
 	$ar = ( ymkrf_works_photo_ar( $before_id ) + ymkrf_works_photo_ar( $after_id ) ) / 2;
 	$ar = max( 0.8, min( 1.9, $ar ) );
 
-	$h  = '<div class="p-compare" data-compare style="--pos:50%;--cmp-ar:' . esc_attr( round( $ar, 3 ) ) . '">';
+	/* 一覧のカードは「それぞれの半分に収める」形。見せる位置は事例ごとにえらべます（2026/12/24） */
+	$split = ( $mode !== 'hero' );
+	$h  = '<div class="p-compare' . ( $split ? ' p-compare--split' : '' ) . '" data-compare style="--pos:50%;--cmp-ar:' . esc_attr( round( $ar, 3 ) )
+	    . ( $split ? ymkrf_works_cardview_css( $post_id, $before_id, $after_id ) : '' ) . '">';
 	$h .= '<div class="p-compare__layer p-compare__layer--before">'
 	    . ymkrf_works_compare_img( $before_id, 'before', $load, $post_id ) . '</div>';
 	$h .= '<div class="p-compare__layer p-compare__layer--after">'
@@ -4221,7 +4543,12 @@ function ymkrf_works_pair( $post_id, $stack = false ) {
 	$a = $one( $after_id, 'after', 'AFTER' );
 	if ( $b === '' || $a === '' ) return '';
 
-	return '<div class="p-workpair' . ( $stack ? ' p-workpair--stack' : '' ) . '" style="--pair-ar:' . esc_attr( round( $ar, 3 ) ) . '">'
+	/* 余白が出ないように、それぞれの写真の形のまま、高さをそろえて横にならべます。
+	   （写真の横の長さの比で幅を分けるので、高さが同じになり、切れも余白もありません）（2026/12/24 ユーザー「余白があるの…ダサい」） */
+	$arb = max( 0.4, min( 2.5, (float) ymkrf_works_photo_ar( $before_id ) ) );
+	$ara = max( 0.4, min( 2.5, (float) ymkrf_works_photo_ar( $after_id ) ) );
+	return '<div class="p-workpair' . ( $stack ? ' p-workpair--stack' : '' ) . '" style="--pair-ar:' . esc_attr( round( $ar, 3 ) )
+	     . ';--ar-b:' . esc_attr( round( $arb, 4 ) ) . ';--ar-a:' . esc_attr( round( $ara, 4 ) ) . '">'
 	     . $b . '<span class="p-workpair__arrow" aria-hidden="true"></span>' . $a . '</div>';
 }
 
@@ -5360,3 +5687,28 @@ add_action( 'init', function () {
 	flush_rewrite_rules( false );
 	update_option( 'ymkrf_works_page_rule_v1', '1', false );
 }, 120 );
+
+
+/* 1回だけ（2026/12/24）：白山市のエコキュート 2607-0371（5438）は、新しい室外機が写真の左にあるので
+   一覧のカードの After を「左」にします */
+add_action( 'admin_init', function () {
+	if ( get_option( 'ymkrf_cardpos_v1' ) ) return;
+	update_option( 'ymkrf_cardpos_v1', 1, false );
+	if ( get_post_type( 5438 ) === 'ymkrf_works' && ! get_post_meta( 5438, '_ymkrf_cardpos_a', true ) ) {
+		update_post_meta( 5438, '_ymkrf_cardpos_a', 'left' );
+	}
+} );
+
+
+/* 1回だけ（2026/12/24）：加賀市の外壁 2512-0294 は、Afterの写真で庭が大きいので
+   一覧のカードの After を「1.5倍・上」にします（ユーザー「もっと家をズームに」） */
+add_action( 'admin_init', function () {
+	if ( get_option( 'ymkrf_cardpos_v2' ) ) return;
+	update_option( 'ymkrf_cardpos_v2', 1, false );
+	$ids = get_posts( array( 'post_type' => 'ymkrf_works', 'post_status' => 'any', 'posts_per_page' => 5, 'fields' => 'ids',
+		'meta_query' => array( array( 'key' => '_ymkrf_case_no', 'value' => '2512-0294' ) ) ) );
+	foreach ( $ids as $id ) {
+		update_post_meta( $id, '_ymkrf_cardzoom_a', '1.5' );
+		update_post_meta( $id, '_ymkrf_cardposv_a', 'top' );
+	}
+} );
