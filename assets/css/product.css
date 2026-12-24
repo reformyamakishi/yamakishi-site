@@ -2765,3 +2765,16 @@ body.term-pack4 .p-cat__card:hover .p-cat__cardlink{
 .p-int__list{ align-items:start; }
 .p-int__card--text{ border-top:3px solid var(--brand); }
 .p-int__draft{ display:inline-block; margin-left:6px; padding:1px 6px; border-radius:4px; background:#fff3c4; color:#7a5b00; font-size:10.5px; font-weight:800; vertical-align:middle; }
+
+/* エクステリアの商品一覧は、横長のカード（左に写真、右に名前・説明・値段）を1段に1枚
+   （2026/12/24 ユーザー「エクステリアの商品一覧も横型にして」）。スマホはほかと同じ縦長です */
+.p-cat__carddesc{ display:none; }
+@media (min-width:768px){
+  body.term-exterior .p-cat__cards{ grid-template-columns:1fr; max-width:920px; margin-left:auto; margin-right:auto; gap:18px; }
+  body.term-exterior .p-cat__card{ grid-template-columns:minmax(0,40%) minmax(0,1fr); grid-template-rows:auto; }
+  body.term-exterior .p-cat__cardph{ background:#fff; display:flex; align-items:center; border-right:1px solid var(--border); }
+  body.term-exterior .p-cat__cardph img{ aspect-ratio:4/3; object-fit:contain; }
+  body.term-exterior .p-cat__cardbody{ padding:20px 24px; display:flex; flex-direction:column; justify-content:center; }
+  body.term-exterior .p-cat__carddesc{ display:block; margin:8px 0 10px; font-size:14px; line-height:1.7; color:#5a5048; }
+  body.term-exterior .p-cat__cardlink{ align-self:flex-start; min-width:220px; }
+}
