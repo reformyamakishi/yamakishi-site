@@ -224,7 +224,19 @@ if ( $cat && $cat->slug === 'pack4' ) {
     <?php
     /* エコキュートは「本体価格（材のみ）＋設置費用」の式で見せます（2026/12/18） */
     $ymkrf_is_eco = has_term( 'ecocute', 'ymkrf_product_cat', get_the_ID() ) && $d['work'] && $d['item'];
-    if ( $d['total'] ) : ?>
+    /* 物置などで「定価の○％OFF」をえらんだ商品は、金額のかわりに割引率を大きく出します（2026/12/24） */
+    $ymkrf_off = function_exists( 'ymkrf_product_off_rate' ) ? ymkrf_product_off_rate( get_the_ID() ) : 0;
+    if ( $ymkrf_off ) : ?>
+      <div class="p-prd__pricebox">
+        <div class="p-prd__pricemain">
+          <span class="p-prd__pricelabel">メーカー定価から</span>
+          <span class="p-prd__priceline">
+            <span class="p-prd__price"><?php echo esc_html( rtrim( rtrim( number_format( $ymkrf_off, 1 ), '0' ), '.' ) ); ?><span class="yen">％OFF</span></span>
+          </span>
+        </div>
+      </div>
+    <?php endif;
+    if ( ! $ymkrf_off && $d['total'] ) : ?>
       <div class="p-prd__pricebox">
         <div class="p-prd__pricemain">
           <span class="p-prd__pricelabel"><?php echo $ymkrf_is_eco ? '工事費込み価格' : 'セット価格'; ?></span>

@@ -272,6 +272,24 @@ if ( ! function_exists( 'ymkrf_pack_cats' ) ) :
 function ymkrf_pack_cats() {
 	return array( 'interior', 'renovation', 'window' );
 }
+
+/**
+ * 外まわり・その他の「1つずつの商品」の分類（カーポート・エクステリア・物置・ドア・オイルタンク・その他 など）。
+ * 登録画面には、使う欄だけを出します（2026/12/24 ユーザー「登録ページの中の使用していないカテゴリは削除して。例えばカタログとか」）
+ *   出す：メーカー／商品名／品番／特徴／工期／写真の注意書き／商品説明／価格（工事費込み）／管理者メモ
+ *   出さない：型・サイズ・キャッチコピー・商品名の横の言葉／標準仕様／おすすめポイント／おすすめオプション／特徴カード／メーカーのカタログ
+ *   ※出さないだけで、入っている値は消しません。中身が入っている箱は、消えないように出します
+ */
+function ymkrf_simple_item_cats() {
+	return array( 'carport', 'exterior', 'storage', 'door', 'oiltank', 'other', 'fence', 'repair', 'demolition' );
+}
+
+/** 「定価の○％OFF」で出す商品なら、その数字（％）。金額で出す商品は 0（2026/12/24 物置） */
+function ymkrf_product_off_rate( $post_id ) {
+	if ( (string) get_post_meta( $post_id, '_ymkrf_pricetype', true ) !== '％OFF' ) return 0;
+	$r = (float) get_post_meta( $post_id, '_ymkrf_offrate', true );
+	return $r > 0 ? $r : 0;
+}
 endif;
 
 /** 1つだけ入力する欄 */
@@ -378,7 +396,7 @@ function ymkrf_product_fields() {
 		'_ymkrf_gas'     => array( 'ガス種', 'select', '', 'IHのときは「—」のままでかまいません',
 			array( '—', 'LPガス用', '都市ガス用' ), array( 'cooktop' ) ),
 		'_ymkrf_model'   => array( '型番', 'text', '例：N3WV6M', '商品名の下に小さく出ます',
-			array(), array( 'cooktop', 'fence', 'ventilation' ) ),   /* レンジフードにも（2026/12/09 URLに品番を使うため） */
+			array(), array( 'cooktop', 'fence', 'ventilation', 'carport', 'exterior', 'storage', 'door', 'oiltank', 'other', 'repair', 'demolition' ) ),   /* レンジフードにも（2026/12/09 URLに品番を使うため）。外まわり・その他にも（2026/12/24） */
 		/* 商品説明（2026/09/23 ユーザー指示
 		   「注意書きの下に、商品説明の欄を作って」）。
 		   空のままなら、これまでどおり自動の一文が出ます。 */
@@ -390,7 +408,14 @@ function ymkrf_product_fields() {
 			'サイズ・質量など、お客様に伝えたいことを自由に書いてください。'
 			. '商品写真の下に出ます。空のままなら、見出しごと出ません。'
 			. '※商品名のすぐ下の一文は、これとは別に自動で作られます',
-			array(), array( 'cooktop', 'interior', 'renovation', 'window', 'ventilation' ) ),   /* パック料金の分類でも使います（2026/11/03）。レンジフードは「商品詳細」として（2026/12/09） */
+			array(), array( 'cooktop', 'interior', 'renovation', 'window', 'ventilation', 'carport', 'exterior', 'storage', 'door', 'oiltank', 'other', 'fence', 'repair', 'demolition' ) ),   /* パック料金の分類でも使います（2026/11/03）。レンジフードは「商品詳細」として（2026/12/09） */
+		/* 物置は「金額」か「定価の○％OFF」をえらべます（2026/12/24 ユーザー「物置は、価格は％OFF という文字を入力する箇所を設定して、を選べるようにしてほしい」） */
+		'_ymkrf_pricetype' => array( '価格の出し方', 'select', '',
+			'「％OFF」をえらぶと、金額のかわりに「メーカー定価の○％OFF」と出ます',
+			array( '金額', '％OFF' ), array( 'storage' ) ),
+		'_ymkrf_offrate'   => array( '割引率（％）', 'number', '例：30',
+			'「価格の出し方」で「％OFF」をえらんだときに使います。数字だけ入れてください（30 なら「定価の30％OFF」）',
+			array(), array( 'storage' ) ),
 		'_ymkrf_list'    => array( 'メーカー定価', 'yen', '例：249,370',
 			'入れると「定価249,370円の品」と出ます。無ければ空のままでOK',
 			array(), array( 'cooktop' ) ),
@@ -680,7 +705,8 @@ add_action( 'admin_footer', function () {
 add_action( 'add_meta_boxes_ymkrf_product', function ( $post ) {
 	/* エコキュート・給湯器も出さない（2026/12/18） */
 	/* クロス・床／内装・改装／窓・断熱も出さない（2026/12/22 ユーザー「カタログ入れる場所は削除して」） */
-	if ( ! function_exists( 'ymkrf_product_current_cat' ) || ! in_array( ymkrf_product_current_cat( $post->ID ), array( 'ventilation', 'ecocute', 'boiler', 'interior', 'renovation', 'window' ), true ) ) return;
+	/* 外まわり・その他の商品も出さない（2026/12/24 ユーザー「例えばカタログとか」） */
+	if ( ! function_exists( 'ymkrf_product_current_cat' ) || ! in_array( ymkrf_product_current_cat( $post->ID ), array_merge( array( 'ventilation', 'ecocute', 'boiler', 'interior', 'renovation', 'window' ), ymkrf_simple_item_cats() ), true ) ) return;
 	if ( (string) get_post_meta( $post->ID, '_ymkrf_cat_url', true ) !== '' || (int) get_post_meta( $post->ID, '_ymkrf_cat_img', true ) ) return;
 	remove_meta_box( 'ymkrf_product_catalog', 'ymkrf_product', 'normal' );
 }, 99 );
@@ -861,6 +887,12 @@ function ymkrf_product_fields_for( $cat = '' ) {
 		$out[ $k ] = $f;
 	}
 
+	/* 外まわり・その他の商品は、使わない欄を出しません（2026/12/24） */
+	if ( in_array( $cat, ymkrf_simple_item_cats(), true ) ) {
+		unset( $out['_ymkrf_size'], $out['_ymkrf_size2'], $out['_ymkrf_catch'], $out['_ymkrf_sub'] );
+		if ( isset( $out['_ymkrf_model'] ) ) $out['_ymkrf_model'][0] = '品番';
+	}
+
 	/* 内装・改装は、使う欄がとても少ないので、ここでしぼります
 	   （2026/09/17 ユーザー指示
 	     「グレード／商品名／商品名の横の言葉／標準工事費／特徴1〜3」） */
@@ -1001,6 +1033,13 @@ function ymkrf_product_fields_for( $cat = '' ) {
 		}
 	}
 	if ( $head ) $out = array_merge( $head, $out );
+
+	/* 物置の「価格の出し方」「割引率」は、価格の欄のすぐ上に（2026/12/24） */
+	$ymkrf_pm = array();
+	foreach ( array( '_ymkrf_pricetype', '_ymkrf_offrate' ) as $k ) {
+		if ( isset( $out[ $k ] ) ) { $ymkrf_pm[ $k ] = $out[ $k ]; unset( $out[ $k ] ); }
+	}
+	if ( $ymkrf_pm ) $money = array_merge( $ymkrf_pm, $money );
 
 	/* 金額の欄を、いちばん下にもどします */
 	if ( $money ) $out = array_merge( $out, $money );
@@ -1422,6 +1461,10 @@ add_action( 'add_meta_boxes', function () {
 		/* エコキュートは「標準仕様（写真つき）」も出さない。14機種とも空で、商品ページは「標準仕様（文字だけの一覧）」を使っているため
 		   （2026/12/18 ユーザー「上にある標準仕様、他のエコキュート商品に入っていない様であれば削除して」）。中身がある商品では出します */
 		if ( $cat_now === 'ecocute' && $key === '_ymkrf_specs'
+			&& ! ymkrf_product_meta_filled( get_post_meta( get_the_ID(), $key, true ) ) ) continue;
+		/* 外まわり・その他の商品は、標準仕様・おすすめポイント・おすすめオプション・特徴カードを出さない（2026/12/24）。中身がある商品では出します */
+		if ( in_array( $cat_now, ymkrf_simple_item_cats(), true )
+			&& in_array( $key, array( '_ymkrf_specs', '_ymkrf_features', '_ymkrf_options', '_ymkrf_notes' ), true )
 			&& ! ymkrf_product_meta_filled( get_post_meta( get_the_ID(), $key, true ) ) ) continue;
 		if ( $ymkrf_simple && ( ! empty( $r['color'] ) || ! empty( $r['incolor'] ) || $key === '_ymkrf_speclist' ) ) {
 			if ( ! ymkrf_product_meta_filled( get_post_meta( get_the_ID(), $key, true ) ) ) continue;

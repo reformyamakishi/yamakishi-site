@@ -156,3 +156,134 @@ add_action( 'admin_notices', function () {
 	   . ( $r['nophoto'] ? '<br>写真が入らなかったもの：' . esc_html( implode( '、', $r['nophoto'] ) ) : '' )
 	   . '</p></div>';
 } );
+
+/* 1回だけ（2026/12/24）：取り込んだ16件のURLを、番号（item-21249 など）から中身がわかる英字に。
+   （ユーザー「カーポートのURLもっとSEO的に強いやつない？」→「台数＋耐積雪」「ほかの商品もいっしょに直す」）
+   分類のURL（/products/carport/ など）は前につくので、ここは商品の部分だけです。 */
+add_action( 'admin_init', function () {
+	if ( get_option( 'ymkrf_ext_slug_v1' ) || ! current_user_can( 'manage_options' ) ) return;
+	if ( ! get_option( 'ymkrf_ext_import_v1' ) ) return;   /* 取り込みが先 */
+	$map = array(
+		'カーポート【1台用】耐積雪100㎝' => '1car-snow-100cm',
+		'カーポート【2台用】耐積雪100㎝' => '2car-snow-100cm',
+		'カーポート【2台用】耐積雪150㎝' => '2car-snow-150cm',
+		'カーポート【3台用】耐積雪150㎝' => '3car-snow-150cm',
+		'サニージュＦ型'                 => 'lixil-sunnyge-f',
+		'風除室 ツインガードⅢ I型'       => 'lixil-twinguard3-i',
+		'風除室 ツインガードⅢ L型'       => 'lixil-twinguard3-l',
+		'宅配BOX コンパクトタイプ'       => 'panasonic-combo-compact-ctnr4040rws',
+		'宅配BOX ミドルタイプ'           => 'panasonic-combo-middle-ctnr4020rma',
+		'物置／収納庫'                   => 'inaba-yodo-takubo',
+		'ガス衣類乾燥機 乾太くん'         => 'rinnai-kantakun-rdt-54s-sv',
+		'リシェントⅢドア 片開き'          => 'lixil-richent3-door-c12n',
+		'リシェントⅢ 玄関引き戸'          => 'lixil-richent3-sliding-door',
+		'採風のできるリフォームドア'       => 'lixil-saifu-door-g82',
+		'オイルタンク 標準90型'           => 'standard-90l',
+		'オイルタンク 壁ピタ200型'        => 'wall-200l',
+	);
+	$log = array();
+	foreach ( $map as $title => $slug ) {
+		$ids = get_posts( array( 'post_type' => 'ymkrf_product', 'post_status' => 'any', 'title' => $title,
+			'posts_per_page' => 1, 'fields' => 'ids', 'meta_query' => array( array( 'key' => '_ymkrf_from_old', 'compare' => 'EXISTS' ) ) ) );
+		if ( ! $ids ) { $log[] = $title . '：見つかりません'; continue; }
+		$id = (int) $ids[0];
+		$p  = get_post( $id );
+		update_post_meta( $id, '_ymkrf_slug_auto', '0' );   /* 手で決めたURLとして、以後は自動でさわらない */
+		delete_post_meta( $id, '_ymkrf_slug_check' );
+		$old = $p->post_name;
+		if ( $old === $slug ) continue;
+		wp_update_post( array( 'ID' => $id, 'post_name' => wp_unique_post_slug( $slug, $id, 'publish', 'ymkrf_product', 0 ) ) );
+		$log[] = $id . ' ' . $old . ' → ' . get_post_field( 'post_name', $id );
+	}
+	update_option( 'ymkrf_ext_slug_v1', array( 'at' => current_time( 'mysql' ), 'log' => $log ), false );
+}, 40 );
+
+/* 1回だけ（2026/12/24）：宅配BOX 2件を「エクステリア」から「その他」へ（ユーザー「宅配ボックスはその他にして」） */
+add_action( 'admin_init', function () {
+	if ( get_option( 'ymkrf_ext_box_other_v1' ) || ! current_user_can( 'manage_options' ) ) return;
+	if ( ! get_option( 'ymkrf_ext_import_v1' ) ) return;
+	$other = get_term_by( 'slug', 'other', 'ymkrf_product_cat' );
+	if ( ! $other ) return;
+	$done = array();
+	foreach ( array( '宅配BOX コンパクトタイプ', '宅配BOX ミドルタイプ' ) as $title ) {
+		$ids = get_posts( array( 'post_type' => 'ymkrf_product', 'post_status' => 'any', 'title' => $title,
+			'posts_per_page' => 1, 'fields' => 'ids' ) );
+		if ( ! $ids ) continue;
+		wp_set_object_terms( (int) $ids[0], array( (int) $other->term_id ), 'ymkrf_product_cat' );
+		$done[] = (int) $ids[0];
+	}
+	update_option( 'ymkrf_ext_box_other_v1', $done, false );
+}, 41 );
+
+
+/* 1回だけ（2026/12/24）：物置／収納庫は「定価の30％OFF」で出します（旧サイトと同じ） */
+add_action( 'admin_init', function () {
+	if ( get_option( 'ymkrf_ext_storage_off_v1' ) || ! current_user_can( 'manage_options' ) ) return;
+	if ( ! get_option( 'ymkrf_ext_import_v1' ) ) return;
+	$ids = get_posts( array( 'post_type' => 'ymkrf_product', 'post_status' => 'any', 'title' => '物置／収納庫',
+		'posts_per_page' => 1, 'fields' => 'ids' ) );
+	if ( $ids && get_post_meta( $ids[0], '_ymkrf_pricetype', true ) === '' ) {
+		update_post_meta( $ids[0], '_ymkrf_pricetype', '％OFF' );
+		update_post_meta( $ids[0], '_ymkrf_offrate', '30' );
+	}
+	update_option( 'ymkrf_ext_storage_off_v1', $ids ? (int) $ids[0] : 0, false );
+}, 42 );
+
+/* 1回だけ（2026/12/24）：物置を、メーカーごとの3つの商品に分けます（ユーザー「URLをメーカーごとにして。イナバとヨドとタクボそれぞれ」）
+     /products/storage/inaba/ … イナバ物置（いまの「物置／収納庫」をこれにします）
+     /products/storage/yodo/  … ヨド物置（新しく作ります。中身はイナバと同じ）
+     /products/storage/takubo/ … タクボ物置（同じ）
+   写真は今の1枚を3つとも使います。メーカーの写真に差しかえる場合は、アイキャッチを変えてください。 */
+add_action( 'admin_init', function () {
+	if ( get_option( 'ymkrf_ext_storage_split_v1' ) || ! current_user_can( 'manage_options' ) ) return;
+	if ( ! get_option( 'ymkrf_ext_import_v1' ) ) return;
+	$src = get_posts( array( 'post_type' => 'ymkrf_product', 'post_status' => 'any', 'title' => '物置／収納庫',
+		'posts_per_page' => 1, 'fields' => 'ids' ) );
+	if ( ! $src ) { update_option( 'ymkrf_ext_storage_split_v1', 'nosrc', false ); return; }
+	$src  = (int) $src[0];
+	$sp   = get_post( $src );
+	$term = get_term_by( 'slug', 'storage', 'ymkrf_product_cat' );
+	$makers = array(
+		'inaba'  => array( 'イナバ', 'イナバ物置', 10 ),
+		'yodo'   => array( 'ヨド',   'ヨド物置',   20 ),
+		'takubo' => array( 'タクボ', 'タクボ物置', 30 ),
+	);
+	$keys = array( '_ymkrf_model', '_ymkrf_work', '_ymkrf_item', '_ymkrf_total', '_ymkrf_caution', '_ymkrf_pricetype', '_ymkrf_offrate', '_ymkrf_days', '_ymkrf_pt1', '_ymkrf_pt2', '_ymkrf_pt3' );
+	$thumb = (int) get_post_thumbnail_id( $src );
+	$log = array();
+	foreach ( $makers as $slug => $m ) {
+		list( $mname, $title, $order ) = $m;
+		/* メーカーの分類（なければ作ります） */
+		$mt = get_term_by( 'slug', $slug, 'ymkrf_maker' );
+		if ( ! $mt ) { $r = wp_insert_term( $mname, 'ymkrf_maker', array( 'slug' => $slug ) ); $mid = is_wp_error( $r ) ? 0 : (int) $r['term_id']; }
+		else $mid = (int) $mt->term_id;
+
+		if ( $slug === 'inaba' ) {
+			$id = $src;   /* いまの商品をイナバにします */
+			wp_update_post( array( 'ID' => $id, 'post_title' => $title, 'menu_order' => $order ) );
+		} else {
+			$dup = get_posts( array( 'post_type' => 'ymkrf_product', 'post_status' => 'any', 'title' => $title, 'posts_per_page' => 1, 'fields' => 'ids' ) );
+			if ( $dup ) { $id = (int) $dup[0]; }
+			else {
+				$id = wp_insert_post( array( 'post_type' => 'ymkrf_product', 'post_title' => $title, 'post_status' => $sp->post_status, 'menu_order' => $order ) );
+				if ( is_wp_error( $id ) || ! $id ) continue;
+				foreach ( $keys as $k ) {
+					$v = get_post_meta( $src, $k, true );
+					if ( $v !== '' ) update_post_meta( $id, $k, $v );
+				}
+				if ( $term ) wp_set_object_terms( $id, array( (int) $term->term_id ), 'ymkrf_product_cat' );
+				if ( $thumb ) set_post_thumbnail( $id, $thumb );
+				update_post_meta( $id, '_ymkrf_from_old', 'https://yamakishi-reform.jp/products/exterior/' );
+			}
+		}
+		if ( $mid ) wp_set_object_terms( $id, array( $mid ), 'ymkrf_maker' );
+		update_post_meta( $id, '_ymkrf_name', $title );
+		update_post_meta( $id, '_ymkrf_order', $order );
+		update_post_meta( $id, '_ymkrf_desc', $mname . "の物置・収納庫\n\n組立費別途必要\n価格は全商品、メーカー定価の30%OFF!!" );
+		update_post_meta( $id, '_ymkrf_slug_auto', '0' );
+		$now = get_post_field( 'post_name', $id );
+		if ( $now !== $slug ) wp_update_post( array( 'ID' => $id, 'post_name' => wp_unique_post_slug( $slug, $id, 'publish', 'ymkrf_product', 0 ) ) );
+		$log[] = $id . ' ' . $title . ' → ' . get_post_field( 'post_name', $id );
+	}
+	update_option( 'ymkrf_ext_storage_split_v1', $log, false );
+}, 43 );

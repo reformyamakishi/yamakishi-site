@@ -1328,6 +1328,12 @@ if ( ! empty( $pn['items'] ) ) :
               <?php if ( $cardmeta ) : ?>
                 <p class="p-cat__cardmeta p-cat__cardmeta--size"><span><?php echo esc_html( $cardmeta ); ?></span></p>
               <?php endif; ?>
+              <?php /* エクステリアは横長のカードなので、説明のはじめを少し出します（2026/12/24 ユーザー「エクステリアの商品一覧も横型にして」） */ ?>
+              <?php if ( $slug === 'exterior' ) :
+                $ymkrf_cdesc = trim( preg_replace( '/\s+/u', ' ', wp_strip_all_tags( (string) get_post_meta( get_the_ID(), '_ymkrf_desc', true ) ) ) );
+                if ( $ymkrf_cdesc !== '' ) : ?>
+                  <p class="p-cat__carddesc"><?php echo esc_html( mb_strimwidth( $ymkrf_cdesc, 0, 150, '…', 'UTF-8' ) ); ?></p>
+              <?php endif; endif; ?>
               <?php /* IH・コンロは、特徴を小さな札で出します
                        （2026/09/22 ユーザー指示。チラシの「水無し両面焼き／60cm／3口」にあたります） */ ?>
               <?php if ( $slug === 'cooktop' && ! empty( $d['points'] ) ) : ?>
@@ -1364,6 +1370,12 @@ if ( ! empty( $pn['items'] ) ) :
                     </p>
                   <?php endif; ?>
                 <?php endif; ?>
+              <?php elseif ( function_exists( 'ymkrf_product_off_rate' ) && ( $ymkrf_offr = ymkrf_product_off_rate( get_the_ID() ) ) ) : /* 定価の○％OFF（物置など。2026/12/24） */ ?>
+                <p class="p-cat__cardprice">
+                  <span class="lbl">メーカー定価から</span>
+                  <span class="num"><?php echo esc_html( rtrim( rtrim( number_format( $ymkrf_offr, 1 ), '0' ), '.' ) ); ?></span>
+                  <span class="unit">％OFF</span>
+                </p>
               <?php elseif ( $d['total'] ) : ?>
                 <p class="p-cat__cardprice">
                   <span class="lbl"><?php echo $slug === 'cooktop' ? '入替工事込' : '工事費込み'; ?></span>
